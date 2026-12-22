@@ -166,6 +166,7 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `Pages/` | Sidene i appen |
 | `Tests/` | Enhetstester |
 | `docs/` | Nettsiden |
+| `Colors.xaml` | Fargene i appen |
 | `Logo.xaml` | Logoen som vektortegning (`app.ico` er laget fra denne) |
 
 ## Takk til

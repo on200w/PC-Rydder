@@ -19,6 +19,9 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        // Med høy kontrast skal Windows bestemme fargene
+        if (!SystemParameters.HighContrast)
+            Resources.MergedDictionaries.Add(new() { Source = new("pack://application:,,,/Colors.xaml") });
         new MainWindow().Show();
     }
 }

@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Appens egne farger. Navnene er de samme som i WPF sitt Fluent-tema, og overstyrer dem -->
+
+    <!-- Aksent -->
+    <SolidColorBrush x:Key="AccentButtonBackground" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="ListViewItemPillFillBrush" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="ProgressBarForeground" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="#33F1FF"/>
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePointerOver" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#80F6FF"/>
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePressed" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#00D6E6"/>
+    <SolidColorBrush x:Key="AccentFillColorSelectedTextBackgroundBrush" Color="#008F99"/>
+    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#008F99"/>
+
+    <!-- Tekst på aksent -->
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#001819"/>
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#001819"/>
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#001819"/>
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#001819"/>
+
+    <!-- Bakgrunn -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#001819"/>
+    <SolidColorBrush x:Key="WindowBackground" Color="#001819"/>
+    <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#001819"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#002E32"/>
+    <SolidColorBrush x:Key="ContextMenuBackground" Color="#002E32"/>
+    <SolidColorBrush x:Key="FlyoutBackground" Color="#002E32"/>
+    <SolidColorBrush x:Key="ToolTipBackground" Color="#002E32"/>
+    <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="#002E32"/>
+    <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#002E32"/>
+
+    <!-- Kort og knapper -->
+    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#00262A"/>
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#00262A"/>
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#00262A"/>
+    <SolidColorBrush x:Key="TextControlBackground" Color="#00262A"/>
+    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#00383D"/>
+    <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#00383D"/>
+    <SolidColorBrush x:Key="ButtonBackground" Color="#00474D"/>
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="#00474D"/>
+    <SolidColorBrush x:Key="ToggleButtonBackground" Color="#00474D"/>
+    <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#00474D"/>
+    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#006A72"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#006A72"/>
+    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#006A72"/>
+    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#00383D"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#00383D"/>
+    <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#00383D"/>
+
+    <!-- Dempet tekst -->
+    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#A9CDD0"/>
+</ResourceDictionary>

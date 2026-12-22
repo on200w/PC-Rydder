@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
 using PCRydder.Pages;
 
 namespace PCRydder;
@@ -49,6 +52,17 @@ public partial class MainWindow : Window
         Nav.SelectedIndex = 0;
         // Omstart som administrator åpner siden brukeren kom fra
         if (Environment.GetCommandLineArgs() is [_, var start, ..] && Enum.TryParse<PageId>(start, out var page) && Enum.IsDefined(page)) GoTo(page);
+    }
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (SystemParameters.HighContrast || Background is not SolidColorBrush { Color: var c }) return;
+        var color = c.R | c.G << 8 | c.B << 16;
+        DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 35, ref color, sizeof(int)); // 35 = fargen på tittellinjen
     }
 
     public UserControl CurrentPage => (UserControl)Host.Content;
