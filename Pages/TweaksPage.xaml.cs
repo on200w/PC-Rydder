@@ -98,7 +98,7 @@ public partial class TweaksPage : UserControl
 
     async void RestoreClick(object sender, RoutedEventArgs e)
     {
-        if (!await window.AskAsync("Tilbakestille?", $"Bryterne på denne siden settes slik de var før du endret dem i PC-Rydder.{(showPower ? " Strømmodus påvirkes ikke." : "")}", "Tilbakestill")) return;
+        if (!await window.AskAsync("Tilbakestille?", $"Bryterne på denne siden settes slik de var før du endret dem i PC-Vaktmester.{(showPower ? " Strømmodus påvirkes ikke." : "")}", "Tilbakestill")) return;
         await window.RestoreAsync(tweaks);
         Reload();
     }

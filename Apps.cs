@@ -90,7 +90,7 @@ public static class RestorePoint
     {
         var r = PowerShell.Run("""
             $before = (Get-ComputerRestorePoint | Select-Object -Last 1).SequenceNumber
-            Checkpoint-Computer -Description 'PC-Rydder' -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue
+            Checkpoint-Computer -Description 'PC-Vaktmester' -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue
             if ((Get-ComputerRestorePoint | Select-Object -Last 1).SequenceNumber -eq $before) { exit 2 }
             """);
         return (r.ExitCode switch { 0 => RestorePointResult.Created, 2 => RestorePointResult.TooRecent, _ => RestorePointResult.Failed }, r.Error);
@@ -99,23 +99,36 @@ public static class RestorePoint
 
 public static class PowerShell
 {
-    /// <summary>Kjører et skript skjult og venter til det er ferdig. Første feil stopper skriptet og gir ExitCode 1.</summary>
-    public static (int ExitCode, string Output, string Error) Run(string script)
+    public static readonly string Exe = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+
+    /// <summary>Første feil stopper skriptet og gir ExitCode 1.</summary>
+    public static string[] Arguments(string script)
     {
         script = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8\n" +
             "try {\n" + script + "\n} catch { [Console]::Out.Write($_.Exception.Message); exit 1 }";
-        var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
+        return ["-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script))];
+    }
+
+    /// <summary>Kjører et skript skjult og venter til det er ferdig. Avbrytes det, stoppes PowerShell.</summary>
+    public static (int ExitCode, string Output, string Error) Run(string script, CancellationToken cancel = default)
+    {
+        cancel.ThrowIfCancellationRequested();
+        var info = new ProcessStartInfo(Exe, Arguments(script))
         {
             CreateNoWindow = true,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             StandardOutputEncoding = Encoding.UTF8,
         };
-        foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) })
-            info.ArgumentList.Add(a);
         using var p = Process.Start(info)!;
+        using var stop = cancel.Register(() =>
+        {
+            try { p.Kill(entireProcessTree: true); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { } // alt avsluttet
+        });
         var output = p.StandardOutput.ReadToEnd().Trim('\uFEFF', '\r', '\n', ' ');
         p.WaitForExit();
+        cancel.ThrowIfCancellationRequested();
         return p.ExitCode == 0 ? (0, output, "") : (p.ExitCode, "", output);
     }
 }

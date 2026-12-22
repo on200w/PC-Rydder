@@ -1,0 +1,423 @@
+using System.Diagnostics.Eventing.Reader;
+using System.Net;
+using System.Net.Http;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text.Json;
+using System.Xml.Linq;
+using Microsoft.Win32;
+
+namespace PCRydder;
+
+/// <summary>Kontrollene i helsesjekken. De leser bare, og endrer aldri noe. Tolkningen er skilt ut slik at den kan testes.</summary>
+public static class Checks
+{
+    public const int Days = 30;
+
+    static readonly Dictionary<string, string> ServiceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["wuauserv"] = "Windows Update", ["BITS"] = "Bakgrunnsoverføring (BITS)", ["TrustedInstaller"] = "Installasjon av Windows-moduler",
+        ["CryptSvc"] = "Kryptografiske tjenester", ["EventLog"] = "Hendelseslogg", ["Winmgmt"] = "Windows Management Instrumentation",
+        ["BFE"] = "Grunnleggende filtreringsmotor", ["mpssvc"] = "Windows-brannmur", ["Dhcp"] = "DHCP-klient", ["Dnscache"] = "DNS-klient",
+        ["Schedule"] = "Oppgaveplanlegging",
+    };
+
+    public static readonly Check[] All =
+    [
+        new("diskplass", "Diskplass", _ => Done(Space(SystemInfo.GetDisks(), Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\')))),
+        new("versjon", "Windows-versjon", _ => Done(ReadVersion())),
+        new("oppdatering", "Windows Update", c => Done(ReadUpdates(c))),
+        new("systemfiler", "Systemfiler", c => Done(ReadSystemFiles(c))),
+        new("hendelser", "Krasj og feil", c => Done(Events(ReadEvents(c)))),
+        new("tjenester", "Viktige tjenester", c => Done(Services(Query<ServiceState>(
+            $"Get-Service -Name {string.Join(",", ServiceNames.Keys)} -ErrorAction SilentlyContinue | Select-Object Name, @{{n='Start';e={{[int]$_.StartType}}}}, @{{n='Status';e={{[int]$_.Status}}}}", c)))),
+        new("enheter", "Enheter og drivere", c => Done(Devices(Query<Device>(
+            "Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' | Select-Object Name, DeviceID, @{n='Code';e={[int]$_.ConfigManagerErrorCode}}", c)))),
+        new("disk", "Diskhelse", c => Done(Disks(Query<PhysicalDisk>(
+            "Get-CimInstance -Namespace root/microsoft/windows/storage -ClassName MSFT_PhysicalDisk | Select-Object FriendlyName, @{n='Health';e={[int]$_.HealthStatus}}", c)))),
+        new("maskinvare", "Minne og batteri", c => Done(ReadHardware(c))),
+        new("nettverk", "Nettverk", ReadNetworkAsync),
+    ];
+
+    static Task<IReadOnlyList<Finding>> Done(IReadOnlyList<Finding> f) => Task.FromResult(f);
+
+    /// <summary>Kjører en spørring i PowerShell og leser svaret som en liste.</summary>
+    static List<T> Query<T>(string script, CancellationToken cancel)
+    {
+        var r = PowerShell.Run($"ConvertTo-Json -Compress -Depth 3 @({script})", cancel);
+        return r.ExitCode == 0 ? JsonSerializer.Deserialize<List<T>>(r.Output) ?? [] : throw new IOException(r.Error);
+    }
+
+    static string Date(DateTime t) => t.ToString("d. MMMM", Report.Norwegian);
+
+    // Diskplass
+
+    public static List<Finding> Space(List<DiskInfo> disks, string systemDrive)
+    {
+        const long GB = 1L << 30;
+        var list = new List<Finding>();
+        foreach (var d in disks.Where(d => d.Total > 0))
+        {
+            var free = 100 - d.UsedPercent;
+            var system = d.Name.Contains($"({systemDrive})", StringComparison.OrdinalIgnoreCase);
+            var id = "plass:" + d.Name;
+            if (system && d.Free < 5 * GB)
+                list.Add(new(id, $"Windows-disken er full: {d.Name}", "Windows kan bli ustabilt og klarer trolig ikke å installere oppdateringer. Frigjør plass nå.", Severity.Critical, d.Text, Fix.FreeSpace));
+            else if (system && free < 10 && d.Free < 50 * GB)
+                list.Add(new(id, $"Lite plass på Windows-disken: {d.Name}", "Oppdateringer kan feile når det er lite plass.", Severity.Warning, d.Text, Fix.FreeSpace));
+            else if (system && free < 10)
+                list.Add(new(id, $"Windows-disken begynner å bli full: {d.Name}", "Det er nok plass til oppdateringer nå, men rydd gjerne litt.", Severity.Info, d.Text, Fix.FreeSpace));
+            else if (free < 5)
+                list.Add(new(id, $"{d.Name} er nesten full", "Det påvirker ikke Windows, men du får snart ikke lagret mer her.", Severity.Info, d.Text, Fix.FreeSpace));
+        }
+        if (disks.Count == 0) list.Add(new("plass-ukjent", "Diskplass: kunne ikke sjekkes", "Fant ingen disker å lese.", Severity.Unknown));
+        else if (list.Count == 0) list.Add(new("plass", "God diskplass", "Det er nok ledig plass på diskene.", Severity.Ok, string.Join("\n", disks.Select(d => $"{d.Name}: {d.Text}"))));
+        return list;
+    }
+
+    // Windows-versjon
+
+    // Siste dag med sikkerhetsoppdateringer: Home/Pro og Enterprise/Education
+    static readonly Dictionary<int, (string Name, DateTime Home, DateTime Enterprise)> Support = new()
+    {
+        [22000] = ("21H2", new(2023, 10, 10), new(2024, 10, 8)),
+        [22621] = ("22H2", new(2024, 10, 8), new(2025, 10, 14)),
+        [22631] = ("23H2", new(2025, 11, 11), new(2026, 11, 10)),
+        [26100] = ("24H2", new(2026, 10, 13), new(2027, 10, 12)),
+        [26200] = ("25H2", new(2027, 10, 12), new(2028, 10, 10)),
+    };
+
+    static List<Finding> ReadVersion()
+    {
+        using var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        return Version(Environment.OSVersion.Version.Build, k?.GetValue("UBR") as int? ?? 0, k?.GetValue("EditionID") as string ?? "", DateTime.Today);
+    }
+
+    public static List<Finding> Version(int build, int revision, string edition, DateTime today)
+    {
+        var details = $"Build {build}.{revision}, {edition}";
+        // LTSC-utgaver har egne datoer, og nyere versjoner kjenner vi ikke
+        if (edition.EndsWith('S') || !Support.TryGetValue(build, out var v))
+            return [new("versjon", "Windows-versjon er lest", "PC-Vaktmester kjenner ikke sluttdatoen for denne versjonen.", Severity.Info, details)];
+        var end = edition.StartsWith("Enterprise") || edition.StartsWith("Education") ? v.Enterprise : v.Home;
+        var date = end.ToString("d. MMMM yyyy", Report.Norwegian);
+        if (today > end)
+            return [new("versjon-utgått", $"Windows 11 {v.Name} får ikke lenger sikkerhetsoppdateringer", $"Støtten tok slutt {date}. Oppgrader til en nyere versjon i Windows Update.", Severity.Critical, details, Fix.WindowsUpdate)];
+        if (today > end.AddDays(-60))
+            return [new("versjon-utgår", $"Windows 11 {v.Name} mister snart støtten", $"Du får sikkerhetsoppdateringer til {date}. Oppgrader før det.", Severity.Warning, details, Fix.WindowsUpdate)];
+        return [new("versjon", $"Windows 11 {v.Name} er støttet", $"Du får sikkerhetsoppdateringer til {date}.", Severity.Ok, details)];
+    }
+
+    // Windows Update
+
+    /// <summary>Result: 2 = vellykket, 3 = vellykket med feil, 4 = mislyktes, 5 = avbrutt.</summary>
+    public record UpdateEntry(string Title, DateTime Time, int Result, int Code);
+    record UpdateData(List<UpdateEntry> Entries);
+
+    static List<Finding> ReadUpdates(CancellationToken cancel)
+    {
+        var data = Query<UpdateData>($$"""
+            & {
+                $s = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+                $n = [Math]::Min($s.GetTotalHistoryCount(), 1000)
+                $since = [DateTime]::UtcNow.AddDays(-{{Days}})
+                $e = if ($n -gt 0) { $s.QueryHistory(0, $n) | Where-Object { $_.Operation -eq 1 -and $_.Date -ge $since } | ForEach-Object {
+                    [pscustomobject]@{ Title = [string]$_.Title; Time = [DateTime]::SpecifyKind($_.Date, 'Utc').ToString('o'); Result = [int]$_.ResultCode; Code = [int]$_.HResult } } }
+                [pscustomobject]@{ Entries = @($e) }
+            }
+            """, cancel);
+        using var reboot = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
+        return Updates([.. data.Single().Entries.Where(e => e is not null)], reboot is not null);
+    }
+
+    public static List<Finding> Updates(List<UpdateEntry> entries, bool needsRestart)
+    {
+        var list = new List<Finding>();
+        // Bare oppdateringer der siste forsøk feilet. Feil som senere gikk bra, er løst.
+        var failed = entries.GroupBy(e => e.Title)
+            .Where(g => !g.Any(e => e.Result is 2 or 3 && e.Time >= g.Where(x => x.Result == 4).Select(x => x.Time).DefaultIfEmpty(DateTime.MaxValue).Max()))
+            .Select(g => g.Where(e => e.Result == 4).OrderByDescending(e => e.Time).ToList())
+            .Where(g => g.Count > 0).ToList();
+
+        var store = failed.Where(g => StoreName(g[0].Title) is not null).ToList();
+        foreach (var g in failed.Except(store))
+        {
+            var last = g[0];
+            var (why, fix) = Explain(last.Code);
+            list.Add(new("oppdatering:" + last.Title, $"Oppdatering feilet{(g.Count > 1 ? $" {g.Count} ganger" : "")}: {last.Title}", why,
+                g.Count > 1 ? Severity.Warning : Severity.Info, $"Feilkode 0x{last.Code:X8}, sist {Date(last.Time.ToLocalTime())}", fix));
+        }
+        if (store.Count > 0)
+            list.Add(new("oppdatering-apper", $"{(store.Count == 1 ? "1 app" : $"{store.Count} apper")} fra Microsoft Store ble ikke oppdatert",
+                "Dette påvirker ikke Windows. Åpne Microsoft Store og se etter oppdateringer på nytt.", Severity.Info,
+                string.Join("\n", store.Select(g => $"{StoreName(g[0].Title)}: 0x{g[0].Code:X8}, {g.Count} forsøk")), Fix.StoreUpdates));
+        if (needsRestart)
+            list.Add(new("omstart", "Windows venter på omstart", "En oppdatering er ikke ferdig før du starter PC-en på nytt.", Severity.Info, null, Fix.WindowsUpdate));
+        if (failed.Count == store.Count)
+        {
+            var ok = entries.Where(e => e.Result is 2 or 3 && StoreName(e.Title) is null).Select(e => (DateTime?)e.Time).Max();
+            list.Add(ok is null
+                ? new("oppdatering-ingen", $"Ingen Windows-oppdateringer siste {Days} dager", "Det kan være normalt, men se gjerne etter oppdateringer selv.", Severity.Info, null, Fix.WindowsUpdate)
+                : new("oppdatering", "Windows Update virker", $"Siste oppdatering ble installert {Date(ok.Value.ToLocalTime())}.", Severity.Ok));
+        }
+        return list;
+    }
+
+    /// <summary>Store-apper heter for eksempel «9NBLGGH4NNS1-Microsoft.DesktopAppInstaller» i historikken.</summary>
+    static string? StoreName(string title) =>
+        title.Length > 13 && title[12] == '-' && title[..12].All(c => char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c)) ? title[13..] : null;
+
+    static (string, Fix) Explain(int code) => unchecked((uint)code) switch
+    {
+        0x80070070 => ("Det var ikke nok ledig plass. Frigjør plass og prøv igjen.", Fix.FreeSpace),
+        0x800F081F or 0x80073712 or 0x800F0831 or 0x80070002 or 0x80070003 => ("Filer Windows trenger, mangler eller er skadet. Reparer systemfilene og prøv igjen.", Fix.RepairSystem),
+        0x8024402C or 0x80072EE2 or 0x80072EFD or 0x80072EFE or 0x80072EE7 or 0x80072F8F => ("Windows fikk ikke kontakt med oppdateringstjenesten. Sjekk nettverket og klokken på PC-en.", Fix.Network),
+        _ => ("Prøv Windows Update på nytt. Feiler det igjen, kan det hjelpe å slette de nedlastede filene.", Fix.ClearUpdateCache),
+    };
+
+    // Systemfiler
+
+    record ImageHealth(int State);
+
+    static List<Finding> ReadSystemFiles(CancellationToken cancel) => !MainWindow.IsAdmin
+        ? [new("systemfiler-ukjent", "Systemfiler er ikke sjekket", "Windows krever administrator for å vise tilstanden.", Severity.Unknown, null, Fix.Admin)]
+        : SystemFiles(Query<ImageHealth>("Repair-WindowsImage -Online -CheckHealth | Select-Object @{n='State';e={[int]$_.ImageHealthState}}", cancel).Single().State);
+
+    public static List<Finding> SystemFiles(int state) => state switch
+    {
+        0 => [new("systemfiler", "Ingen kjente skader på systemfiler", "Windows har ikke registrert skader. En grundigere sjekk finner du under Reparasjon.", Severity.Ok)],
+        1 => [new("systemfiler-skadet", "Systemfiler er skadet", "Windows har registrert skader som kan repareres.", Severity.Warning, null, Fix.RepairSystem)],
+        2 => [new("systemfiler-ødelagt", "Systemfiler er skadet og kan ikke repareres", "Windows må trolig installeres på nytt. Ta sikkerhetskopi av filene dine først.", Severity.Critical)],
+        _ => [new("systemfiler-ukjent", "Systemfiler: ukjent tilstand", "Windows ga et svar PC-Vaktmester ikke kjenner.", Severity.Unknown, $"Kode {state}")],
+    };
+
+    // Hendelseslogg
+
+    /// <summary>Subject er første verdi i hendelsen: programmet, tjenesten, disken eller feilkoden.</summary>
+    public record LoggedEvent(string Source, int Id, DateTime Time, string Subject);
+
+    static List<LoggedEvent> ReadEvents(CancellationToken cancel)
+    {
+        var list = new List<LoggedEvent>();
+        Read("System", "(Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41)" +
+            " or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001)" +
+            " or (Provider[@Name='disk'] and (EventID=7 or EventID=11 or EventID=51))" +
+            " or ((Provider[@Name='Ntfs'] or Provider[@Name='Microsoft-Windows-Ntfs']) and EventID=55)" +
+            " or (Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2))" +
+            " or (Provider[@Name='Service Control Manager'] and (EventID=7000 or EventID=7031 or EventID=7034))");
+        Read("Application", "(Provider[@Name='Application Error'] and EventID=1000) or (Provider[@Name='Application Hang'] and EventID=1002)");
+        return list;
+
+        void Read(string log, string filter)
+        {
+            var query = $"*[System[TimeCreated[timediff(@SystemTime) <= {Days * 86_400_000L}] and ({filter})]]";
+            using var reader = new EventLogReader(new EventLogQuery(log, PathType.LogName, query));
+            while (reader.ReadEvent() is { } e)
+            {
+                using (e)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    list.Add(new(e.ProviderName, e.Id, e.TimeCreated ?? default, e.Properties.Count > 0 ? e.Properties[0].Value?.ToString() ?? "" : ""));
+                }
+            }
+        }
+    }
+
+    public static List<Finding> Events(List<LoggedEvent> events)
+    {
+        var list = new List<Finding>();
+        List<LoggedEvent> Of(string source, params int[] ids) =>
+            [.. events.Where(e => e.Source == source && (ids.Length == 0 || ids.Contains(e.Id))).OrderByDescending(e => e.Time)];
+        static string When(List<LoggedEvent> e) => string.Join("\n", e.Take(5).Select(x => x.Time.ToString("d. MMMM HH:mm", Report.Norwegian)));
+        static string Times(int n) => n == 1 ? "1 gang" : $"{n} ganger";
+
+        // En blåskjerm logges ofte begge steder, så de to telles ikke sammen
+        var power = Of("Microsoft-Windows-Kernel-Power", 41);
+        var reported = Of("Microsoft-Windows-WER-SystemErrorReporting", 1001);
+        var stopped = power.Where(e => e.Subject is not ("0" or "")).ToList();
+        var blue = reported.Count >= stopped.Count ? reported : stopped;
+        if (blue.Count > 0)
+            list.Add(new("blåskjerm", $"Windows har krasjet med blåskjerm {Times(blue.Count)}", "Skyldes oftest drivere eller maskinvare. Se etter driveroppdateringer, og ta en minnetest hvis det skjer igjen.",
+                blue.Count >= 3 ? Severity.Critical : Severity.Warning, When(blue), Fix.MemoryTest));
+        var off = power.Except(stopped).ToList();
+        if (off.Count > 0)
+            list.Add(new("strøm", $"PC-en har slått seg av uventet {Times(off.Count)}", "Kan være strømbrudd, at PC-en hang, eller at strømknappen ble holdt inne. Skjer det ofte, kan strømforsyning eller varme være årsaken.",
+                off.Count >= 3 ? Severity.Warning : Severity.Info, When(off), Fix.Reliability));
+
+        foreach (var g in Of("disk", 7).GroupBy(e => e.Subject))
+            list.Add(new("diskfeil:" + g.Key, "En disk har ødelagte områder", "Ta sikkerhetskopi av viktige filer nå. Det kan også gjelde en minnepinne eller ekstern disk.", Severity.Critical, $"{g.Key}, {Times(g.Count())}\n{When([.. g])}", Fix.RepairDisk));
+        foreach (var g in Of("disk", 11, 51).GroupBy(e => e.Subject).Where(g => g.Count() >= 3))
+            list.Add(new("disktilkobling:" + g.Key, "En disk mister kontakten eller svarer dårlig", "Sjekk kabelen. Det kan også være en minnepinne som ble tatt ut for tidlig.", Severity.Warning, $"{g.Key}, {Times(g.Count())}\n{When([.. g])}", Fix.RepairDisk));
+        List<LoggedEvent> ntfs = [.. Of("Ntfs", 55), .. Of("Microsoft-Windows-Ntfs", 55)];
+        if (ntfs.Count > 0)
+            list.Add(new("filsystem", "Windows har funnet feil i filsystemet", "Kjør en diskkontroll for å finne og rette feilen.", Severity.Warning, When(ntfs), Fix.RepairDisk));
+        var whea = Of("Microsoft-Windows-WHEA-Logger");
+        if (whea.Count > 0)
+            list.Add(new("maskinvarefeil", $"Maskinvarefeil er registrert {Times(whea.Count)}", "Kan skyldes prosessor, minne eller overklokking. Slå av overklokking og ta en minnetest.", Severity.Warning, When(whea), Fix.MemoryTest));
+
+        List<LoggedEvent> crashes = [.. Of("Application Error", 1000), .. Of("Application Hang", 1002)];
+        foreach (var g in crashes.GroupBy(e => e.Subject, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3).OrderByDescending(g => g.Count()).Take(5))
+            list.Add(new("krasj:" + g.Key.ToLowerInvariant(), $"{g.Key} har krasjet eller hengt {Times(g.Count())}", "Oppdater programmet, eller installer det på nytt.",
+                g.Count() >= 5 ? Severity.Warning : Severity.Info, When([.. g.OrderByDescending(e => e.Time)]), Fix.Reliability));
+        foreach (var g in Of("Service Control Manager").GroupBy(e => e.Subject).Where(g => g.Count() >= 5).OrderByDescending(g => g.Count()).Take(5))
+            list.Add(new("tjenestefeil:" + g.Key, $"Tjenesten «{g.Key}» feiler ofte", "Hører ofte til et program som er fjernet eller må oppdateres. Trenger bare tiltak hvis noe ikke virker.", Severity.Info, $"{Times(g.Count())}, sist {Date(g.First().Time)}", Fix.Services));
+
+        if (list.Count == 0) list.Add(new("hendelser", $"Ingen gjentatte krasj siste {Days} dager", "Hendelsesloggen viser ingen mønstre som tyder på problemer.", Severity.Ok));
+        return list;
+    }
+
+    // Tjenester
+
+    /// <summary>Start: 2 = automatisk, 4 = deaktivert. Status: 4 = kjører.</summary>
+    public record ServiceState(string Name, int Start, int Status);
+
+    public static List<Finding> Services(List<ServiceState> services)
+    {
+        var list = new List<Finding>();
+        foreach (var (id, name) in ServiceNames)
+        {
+            var s = services.FirstOrDefault(x => x.Name.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var problem = s is null ? "finnes ikke" : s.Start == 4 ? "er deaktivert" : s.Start == 2 && s.Status != 4 ? "kjører ikke" : null;
+            if (problem is not null)
+                list.Add(new("tjeneste:" + id, $"Tjenesten «{name}» {problem}", "Windows trenger den for å virke som normalt. Har du slått den av selv, kan du slå den på igjen under Tjenester.", Severity.Warning, id, Fix.Services));
+        }
+        if (list.Count == 0) list.Add(new("tjenester", "Viktige tjenester er i orden", "Ingen av dem er slått av eller mangler.", Severity.Ok, string.Join(", ", ServiceNames.Values)));
+        return list;
+    }
+
+    // Enheter
+
+    public record Device(string? Name, string DeviceID, int Code);
+
+    public static List<Finding> Devices(List<Device> devices)
+    {
+        // Feilsøkingsadapteren er alltid slått av på vanlige PC-er
+        devices = [.. devices.Where(d => !d.DeviceID.StartsWith(@"ROOT\KDNIC", StringComparison.OrdinalIgnoreCase))];
+        static string NameOf(Device d) => d.Name ?? "Ukjent enhet";
+        var list = new List<Finding>();
+        foreach (var d in devices.Where(d => d.Code is not (22 or 45)))
+        {
+            var (text, severity) = d.Code switch
+            {
+                28 => ("Driveren mangler. Se under valgfrie oppdateringer i Windows Update, eller hos produsenten.", Severity.Warning),
+                14 => ("Enheten virker først etter omstart.", Severity.Info),
+                43 => ("Enheten meldte om en feil og ble stoppet. Koble den fra og til igjen, eller oppdater driveren.", Severity.Warning),
+                _ => ("Enheten virker ikke som den skal. Prøv å oppdatere driveren.", Severity.Warning),
+            };
+            list.Add(new("enhet:" + d.DeviceID, $"Problem med {NameOf(d)}", text, severity, $"Feilkode {d.Code}", Fix.Devices));
+        }
+        var disabled = devices.Where(d => d.Code == 22).ToList();
+        if (disabled.Count > 0)
+            list.Add(new("enheter-av", disabled.Count == 1 ? "1 enhet er slått av" : $"{disabled.Count} enheter er slått av", "Dette er bare et problem hvis du savner enheten.", Severity.Info, string.Join("\n", disabled.Select(NameOf)), Fix.Devices));
+        if (!list.Any(f => f.Severity >= Severity.Warning)) list.Add(new("enheter", "Ingen driverfeil", "Alle enheter som er slått på, virker ifølge Windows.", Severity.Ok));
+        return list;
+    }
+
+    // Diskhelse, minne og batteri
+
+    public record PhysicalDisk(string? FriendlyName, int Health);
+
+    public static List<Finding> Disks(List<PhysicalDisk> disks) => disks.Count == 0
+        ? [new("disk-ukjent", "Diskhelse: ukjent", "Windows ga ingen opplysninger om diskene.", Severity.Unknown)]
+        : [.. disks.Select(d =>
+        {
+            var name = d.FriendlyName ?? "Disk";
+            return d.Health switch
+            {
+                0 => new Finding("disk:" + name, $"{name} er frisk", "Disken melder ikke om feil. Ta likevel sikkerhetskopi, for disker kan svikte uten varsel.", Severity.Ok),
+                1 => new Finding("disk-varsel:" + name, $"{name} varsler om problemer", "Ta sikkerhetskopi av viktige filer og planlegg å bytte disken.", Severity.Warning),
+                2 => new Finding("disk-feil:" + name, $"{name} er i ferd med å svikte", "Ta sikkerhetskopi av viktige filer nå, og bytt disken.", Severity.Critical),
+                _ => new Finding("disk-ukjent:" + name, $"{name}: ukjent diskhelse", "Disken oppgir ikke tilstanden sin til Windows.", Severity.Unknown, $"Kode {d.Health}"),
+            };
+        })];
+
+    record MemoryModule(long Capacity, int? Speed);
+    record Hardware(List<MemoryModule> Memory, int Batteries);
+
+    static List<Finding> ReadHardware(CancellationToken cancel)
+    {
+        var h = Query<Hardware>("""
+            [pscustomobject]@{
+                Memory = @(Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity, @{n='Speed';e={$_.ConfiguredClockSpeed}})
+                Batteries = @(Get-CimInstance Win32_Battery).Count
+            }
+            """, cancel).Single();
+        var list = new List<Finding>
+        {
+            h.Memory.Count == 0
+                ? new("minne-ukjent", "Minne: ukjent", "Windows ga ingen opplysninger om minnebrikkene.", Severity.Unknown)
+                : new("minne", $"Minne: {Cleaner.FormatSize(h.Memory.Sum(m => m.Capacity))}", "Dette viser bare hva som er installert. En minnetest finner feil.", Severity.Info,
+                    string.Join("\n", h.Memory.Select(m => Cleaner.FormatSize(m.Capacity) + (m.Speed > 0 ? $", {m.Speed} MT/s" : ""))), Fix.MemoryTest),
+        };
+        if (h.Batteries > 0) list.AddRange(ReadBattery(cancel));
+        return list;
+    }
+
+    static List<Finding> ReadBattery(CancellationToken cancel)
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            var r = PowerShell.Run($"powercfg.exe /batteryreport /xml /output '{file.Replace("'", "''")}' | Out-Null; if ($LASTEXITCODE) {{ throw 'powercfg svarte med feil' }}", cancel);
+            return r.ExitCode == 0 ? Battery(XDocument.Load(file)) : Battery(new XDocument());
+        }
+        catch (System.Xml.XmlException) { return Battery(new XDocument()); }
+        finally { File.Delete(file); }
+    }
+
+    public static List<Finding> Battery(XDocument report)
+    {
+        var list = new List<Finding>();
+        foreach (var b in report.Descendants().Where(e => e.Name.LocalName == "Battery"))
+        {
+            long Value(string name) => long.TryParse(b.Elements().FirstOrDefault(e => e.Name.LocalName == name)?.Value, out var v) ? v : 0;
+            var (design, full) = (Value("DesignCapacity"), Value("FullChargeCapacity"));
+            if (design <= 0 || full <= 0) continue;
+            var percent = Math.Min(100, 100.0 * full / design);
+            var details = $"{full / 1000.0:0.#} av {design / 1000.0:0.#} Wh";
+            list.Add(percent < 50 ? new("batteri-slitt", $"Batteriet er slitt: {percent:0} % igjen av kapasiteten", "Du får merkbart kortere brukstid. Vurder å bytte batteriet.", Severity.Warning, details)
+                : new("batteri", $"Batteriet har {percent:0} % av kapasiteten igjen", percent < 80 ? "Litt slitasje er normalt etter noen år." : "Batteriet er i god stand.", percent < 80 ? Severity.Info : Severity.Ok, details));
+        }
+        return list.Count > 0 ? list : [new("batteri-ukjent", "Batterihelse: ukjent", "Batteriet oppgir ikke kapasiteten sin til Windows.", Severity.Unknown)];
+    }
+
+    // Nettverk
+
+    static async Task<IReadOnlyList<Finding>> ReadNetworkAsync(CancellationToken cancel)
+    {
+        var adapter = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
+            .Select(n => (n.Name, Gateway: n.GetIPProperties().GatewayAddresses.Select(g => g.Address).FirstOrDefault(a => !a.Equals(IPAddress.Any) && !a.Equals(IPAddress.IPv6Any))))
+            .FirstOrDefault(n => n.Gateway is not null);
+        if (adapter.Gateway is null) return Network(null, false, false, false, false);
+
+        var gateway = Try(async t => (await new Ping().SendPingAsync(adapter.Gateway, TimeSpan.FromSeconds(3), cancellationToken: t)).Status == IPStatus.Success);
+        var dns = Try(async t => (await Dns.GetHostAddressesAsync("www.msftconnecttest.com", t)).Length > 0);
+        var direct = Try(async t => { using var tcp = new TcpClient(); await tcp.ConnectAsync(IPAddress.Parse("1.1.1.1"), 443, t); return true; });
+        // Samme adresse som Windows selv bruker for å sjekke tilkoblingen
+        var web = Try(async t => { using var http = new HttpClient(); return await http.GetStringAsync("http://www.msftconnecttest.com/connecttest.txt", t) == "Microsoft Connect Test"; });
+        return Network(adapter.Name, await gateway, await dns, await direct, await web);
+
+        async Task<bool> Try(Func<CancellationToken, Task<bool>> test)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            limit.CancelAfter(TimeSpan.FromSeconds(8));
+            try { return await test(limit.Token); }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw; }
+            catch (Exception e) when (e is PingException or SocketException or HttpRequestException or OperationCanceledException) { return false; }
+        }
+    }
+
+    public static List<Finding> Network(string? adapter, bool gateway, bool dns, bool direct, bool web)
+    {
+        if (adapter is null)
+            return [new("nett-adapter", "PC-en er ikke koblet til et nettverk", "Sjekk nettverkskabelen, eller koble til Wi-Fi.", Severity.Critical, null, Fix.Network)];
+        static string Answer(bool ok) => ok ? "svarer" : "svarer ikke";
+        var details = $"Nettverkskort: {adapter}\nRuter: {Answer(gateway)}\nDNS: {Answer(dns)}\nInternett: {Answer(direct)}\nNettside: {Answer(web)}";
+        return [web ? new("nett", "Internett virker", "Nettverkskort, DNS og nettsider svarer.", Severity.Ok, details)
+            : direct && !dns ? new("nett-dns", "Oppslag av nettadresser (DNS) svikter", "Internett virker, men PC-en finner ikke nettsidene. Tøm DNS-bufferen først.", Severity.Critical, details, Fix.FlushDns)
+            : direct || dns && gateway ? new("nett-web", "Nettsider svarer ikke som forventet", "Et gjestenett kan kreve innlogging i nettleseren. VPN, proxy eller brannmur kan også være årsaken.", Severity.Warning, details, Fix.ResetWinsock)
+            : gateway ? new("nett-internett", "Ruteren svarer, men internett gjør ikke det", "Feilen ligger trolig hos ruteren eller leverandøren. Start ruteren på nytt.", Severity.Critical, details, Fix.Network)
+            : new("nett-ruter", "PC-en får ikke kontakt med ruteren eller internett", "Start ruteren på nytt, og koble til nettverket på nytt.", Severity.Critical, details, Fix.Network)];
+    }
+}

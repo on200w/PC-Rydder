@@ -94,8 +94,7 @@ public class TweakState
 /// </summary>
 public class TweakStore(string folder)
 {
-    public static readonly TweakStore Default = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PC-Rydder"));
+    public static readonly TweakStore Default = new(AppData.Folder);
 
     string StateFile => Path.Combine(folder, "innstillinger.json");
     string OldBackup => Path.Combine(folder, "opprinnelig.json"); // fra versjon 2.0

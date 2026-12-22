@@ -6,7 +6,7 @@ namespace PCRydder.Pages;
 
 public partial class BackupPage : UserControl
 {
-    const string FileFilter = "PC-Rydder-profil (*.json)|*.json";
+    const string FileFilter = "PC-Vaktmester-profil (*.json)|*.json";
     readonly MainWindow window;
 
     public BackupPage(MainWindow window)
@@ -37,7 +37,7 @@ public partial class BackupPage : UserControl
 
     async void ExportClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new SaveFileDialog { Title = "Lagre profil", Filter = FileFilter, FileName = "PC-Rydder-profil.json" };
+        var dialog = new SaveFileDialog { Title = "Lagre profil", Filter = FileFilter, FileName = "PC-Vaktmester-profil.json" };
         if (dialog.ShowDialog(window) != true) return;
         try { Profile.Export(dialog.FileName, Tweaks.All); }
         catch (Exception ex) when (TweakStore.IsExpected(ex)) { await window.TellAsync("Kunne ikke lagre profilen", ex.Message); return; }
@@ -50,7 +50,7 @@ public partial class BackupPage : UserControl
         if (dialog.ShowDialog(window) != true) return;
         List<(Tweak Tweak, bool On)> all;
         try { all = Profile.Compare(dialog.FileName, Tweaks.All); }
-        catch (System.Text.Json.JsonException) { await window.TellAsync("Kunne ikke lese profilen", "Filen er ikke en gyldig PC-Rydder-profil."); return; }
+        catch (System.Text.Json.JsonException) { await window.TellAsync("Kunne ikke lese profilen", "Filen er ikke en gyldig PC-Vaktmester-profil."); return; }
         catch (Exception ex) when (TweakStore.IsExpected(ex)) { await window.TellAsync("Kunne ikke lese profilen", ex.Message); return; }
 
         var changes = all.Where(c => c.Tweak.Usable).ToList();
@@ -68,7 +68,7 @@ public partial class BackupPage : UserControl
 
     async void RestoreClick(object sender, RoutedEventArgs e)
     {
-        if (await window.AskAsync("Tilbakestille alle brytere?", "Alt under Optimalisering, Personvern og Tilpasning settes slik det var før du endret det i PC-Rydder. Strømmodus påvirkes ikke.", "Tilbakestill"))
+        if (await window.AskAsync("Tilbakestille alle brytere?", "Alt under Optimalisering, Personvern og Tilpasning settes slik det var før du endret det i PC-Vaktmester. Strømmodus påvirkes ikke.", "Tilbakestill"))
             await window.RestoreAsync(Tweaks.All);
         Reload();
     }

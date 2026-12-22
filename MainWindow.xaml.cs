@@ -7,7 +7,7 @@ using PCRydder.Pages;
 
 namespace PCRydder;
 
-public enum PageId { Overview, Clean, Startup, Performance, Privacy, Customize, Apps, BigFiles, Tools, Backup }
+public enum PageId { Overview, Diagnose, Repair, Clean, Startup, Performance, Privacy, Customize, Apps, BigFiles, Tools, Backup }
 
 public record NavEntry(PageId Id, string Icon, string Title, Func<UserControl> Create);
 
@@ -18,6 +18,7 @@ public partial class MainWindow : Window
 
     readonly Dictionary<PageId, UserControl> pages = [];
     TaskCompletionSource<bool>? dialog;
+    bool closeAnyway;
 
     public MainWindow()
     {
@@ -27,6 +28,8 @@ public partial class MainWindow : Window
         Nav.ItemsSource = new NavEntry[]
         {
             new(PageId.Overview, "\uE80F", "Oversikt", () => new OverviewPage(this)),
+            new(PageId.Diagnose, "\uE9D9", "Diagnose", () => new DiagnosePage(this)),
+            new(PageId.Repair, "\uE90F", "Reparasjon", () => new RepairPage(this)),
             new(PageId.Clean, "\uEA99", "Rydd opp", () => new CleanPage(this)),
             new(PageId.Startup, "\uE7E8", "Oppstart", () => new StartupPage(this)),
             new(PageId.Performance, "\uEC4A", "Optimalisering", () => new TweaksPage(this, TweakGroup.Performance,
@@ -37,11 +40,15 @@ public partial class MainWindow : Window
                 "Tilpasning", "Virker ikke endringen med en gang? Start Utforsker på nytt under Verktøy.")),
             new(PageId.Apps, "\uE71D", "Apper", () => new AppsPage(this)),
             new(PageId.BigFiles, "\uE8B7", "Store filer", () => new BigFilesPage()),
-            new(PageId.Tools, "\uE90F", "Verktøy", () => new ToolsPage(this)),
+            new(PageId.Tools, "\uEC7A", "Verktøy", () => new ToolsPage(this)),
             new(PageId.Backup, "\uE777", "Sikkerhetskopi", () => new BackupPage(this)),
         };
         Nav.SelectedIndex = 0;
+        // Omstart som administrator åpner siden brukeren kom fra
+        if (Environment.GetCommandLineArgs() is [_, var start, ..] && Enum.TryParse<PageId>(start, out var page) && Enum.IsDefined(page)) GoTo(page);
     }
+
+    public UserControl CurrentPage => (UserControl)Host.Content;
 
     public void GoTo(PageId id) => Nav.SelectedItem = Nav.Items.Cast<NavEntry>().First(n => n.Id == id);
 
@@ -118,9 +125,22 @@ public partial class MainWindow : Window
         catch (Exception e) when (TweakStore.IsExpected(e)) { await TellAsync("Kunne ikke tilbakestille", e.Message); }
     }
 
-    void RestartAsAdmin(object sender, RoutedEventArgs e)
+    void RestartAsAdmin(object sender, RoutedEventArgs e) => RestartAsAdmin(((NavEntry)Nav.SelectedItem).Id);
+
+    public async void RestartAsAdmin(PageId page)
     {
-        if (Shell.Start(Environment.ProcessPath!, admin: true)) Close();
+        if (Repairs.Running is { } repair) await TellAsync("Vent litt", $"«{repair.Name}» er ikke ferdig ennå.");
+        else if (Shell.Start(Environment.ProcessPath!, page.ToString(), admin: true)) Close();
+    }
+
+    protected override async void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (Repairs.Running is not { } repair || closeAnyway) return;
+        e.Cancel = true;
+        if (!await AskAsync("Lukke mens en reparasjon pågår?", $"«{repair.Name}» er ikke ferdig. Lukker du nå, får du ikke vite om den gikk bra, og den kan bli stoppet halvveis.", "Lukk likevel", "Vent")) return;
+        closeAnyway = true;
+        Close();
     }
 }
 

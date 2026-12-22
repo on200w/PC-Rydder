@@ -1,0 +1,280 @@
+using System.Xml.Linq;
+using PCRydder;
+using PCRydder.Pages;
+using static PCRydder.Checks;
+
+namespace Tests;
+
+public class ChecksTests
+{
+    const long GB = 1L << 30;
+    static readonly DateTime Now = new(2026, 12, 22, 12, 0, 0);
+
+    [Theory]
+    [InlineData(1000, 4, Severity.Critical)]
+    [InlineData(1000, 40, Severity.Warning)]
+    [InlineData(1000, 60, Severity.Info)]
+    [InlineData(1000, 200, Severity.Ok)]
+    [InlineData(100, 15, Severity.Ok)]
+    public void Windows_disk(long total, long free, Severity expected) =>
+        Assert.Equal(expected, Assert.Single(Space([new("(C:)", total * GB, free * GB)], "C:")).Severity);
+
+    [Fact]
+    public void Full_datadisk_er_bare_info() =>
+        Assert.Equal(Severity.Info, Assert.Single(Space([new("(C:)", 1000 * GB, 500 * GB), new("(D:)", 1000 * GB, 1 * GB)], "C:")).Severity);
+
+    [Theory]
+    [InlineData(26200, "Professional", Severity.Ok)]
+    [InlineData(26100, "Professional", Severity.Critical)]
+    [InlineData(26100, "Enterprise", Severity.Ok)]
+    [InlineData(26100, "EnterpriseS", Severity.Info)]
+    [InlineData(99999, "Core", Severity.Info)]
+    public void Versjon(int build, string edition, Severity expected) =>
+        Assert.Equal(expected, Assert.Single(Version(build, 1, edition, Now)).Severity);
+
+    static UpdateEntry Update(string title, int daysAgo, int result, uint code = 0) => new(title, Now.AddDays(-daysAgo), result, unchecked((int)code));
+
+    [Fact]
+    public void Feil_som_senere_gikk_bra_er_lost() =>
+        Assert.Equal(Severity.Ok, Assert.Single(Updates([Update("KB1", 3, 4), Update("KB1", 2, 4), Update("KB1", 1, 2)], false)).Severity);
+
+    [Fact]
+    public void Feil_etter_suksess_meldes()
+    {
+        var f = Assert.Single(Updates([Update("KB1", 3, 2), Update("KB1", 2, 4, 0x800F081F), Update("KB1", 1, 4, 0x800F081F)], false));
+        Assert.Equal((Severity.Warning, Fix.RepairSystem), (f.Severity, f.Fix));
+        Assert.Contains("0x800F081F", f.Details);
+    }
+
+    [Fact]
+    public void Store_apper_er_ikke_windows_feil()
+    {
+        var f = Updates([Update("9NBLGGH4NNS1-Microsoft.DesktopAppInstaller", 1, 4, 0x80240034), Update("KB1", 1, 2)], false);
+        Assert.DoesNotContain(f, x => x.Severity > Severity.Info);
+        Assert.Contains(f, x => x.Fix == Fix.StoreUpdates && x.Details!.StartsWith("Microsoft.DesktopAppInstaller"));
+    }
+
+    [Fact]
+    public void Tom_historikk_er_ikke_i_orden() => Assert.Equal(Severity.Info, Assert.Single(Updates([], false)).Severity);
+
+    static LoggedEvent[] Many(int n, string source, int id, string subject) => [.. Enumerable.Range(1, n).Select(i => new LoggedEvent(source, id, Now.AddDays(-i), subject))];
+
+    [Fact]
+    public void Samme_blaskjerm_telles_en_gang()
+    {
+        var f = Assert.Single(Events([.. Many(1, "Microsoft-Windows-Kernel-Power", 41, "159"), .. Many(1, "Microsoft-Windows-WER-SystemErrorReporting", 1001, "0x9f")]));
+        Assert.Equal((Severity.Warning, "blåskjerm"), (f.Severity, f.Id));
+    }
+
+    [Fact]
+    public void Enkelthendelser_gir_ikke_advarsel()
+    {
+        Assert.Equal(Severity.Info, Assert.Single(Events([.. Many(1, "Microsoft-Windows-Kernel-Power", 41, "0")])).Severity);
+        Assert.Equal(Severity.Ok, Assert.Single(Events([.. Many(2, "Application Error", 1000, "a.exe"), .. Many(2, "disk", 11, "d")])).Severity);
+    }
+
+    [Fact]
+    public void Gjentatte_krasj_og_diskfeil()
+    {
+        var f = Events([.. Many(3, "Application Error", 1000, "A.exe"), .. Many(2, "Application Hang", 1002, "a.EXE"), .. Many(1, "disk", 7, "d")]);
+        Assert.Equal(Severity.Warning, f.Single(x => x.Id == "krasj:a.exe").Severity);
+        Assert.Equal(Severity.Critical, f.Single(x => x.Id == "diskfeil:d").Severity);
+    }
+
+    [Fact]
+    public void Enheter()
+    {
+        var f = Devices([new("Kjerne", @"ROOT\KDNIC\0000", 22), new("Mikser", "x", 22), new(null, "y", 28)]);
+        Assert.Equal(2, f.Count);
+        Assert.Equal("Mikser", f.Single(x => x.Id == "enheter-av").Details);
+        Assert.Equal(Severity.Warning, f.Single(x => x.Id == "enhet:y").Severity);
+    }
+
+    [Fact]
+    public void Ukjent_disk_vises_aldri_som_frisk()
+    {
+        Assert.Equal(Severity.Unknown, Assert.Single(Disks([])).Severity);
+        Assert.Equal([Severity.Ok, Severity.Warning, Severity.Critical, Severity.Unknown], Disks([new("a", 0), new("b", 1), new("c", 2), new("d", 5)]).Select(f => f.Severity));
+    }
+
+    [Fact]
+    public void Batteri()
+    {
+        static XDocument R(int design, int full) => XDocument.Parse($"<BatteryReport xmlns='http://x'><Batteries><Battery><DesignCapacity>{design}</DesignCapacity><FullChargeCapacity>{full}</FullChargeCapacity></Battery></Batteries></BatteryReport>");
+        Assert.Equal(Severity.Warning, Battery(R(50000, 20000)).Single().Severity);
+        Assert.Equal(Severity.Ok, Battery(R(50000, 48000)).Single().Severity);
+        Assert.Equal(Severity.Unknown, Battery(R(0, 0)).Single().Severity);
+        Assert.Equal(Severity.Unknown, Battery(new XDocument()).Single().Severity);
+    }
+
+    [Theory]
+    [InlineData("LAN", false, true, false, true, "nett")] // mange rutere svarer ikke på ping
+    [InlineData("LAN", true, false, true, false, "nett-dns")]
+    [InlineData("LAN", true, true, true, false, "nett-web")]
+    [InlineData("LAN", true, false, false, false, "nett-internett")]
+    [InlineData("LAN", false, false, false, false, "nett-ruter")]
+    [InlineData(null, false, false, false, false, "nett-adapter")]
+    public void Nettverk(string? adapter, bool gateway, bool dns, bool direct, bool web, string id) =>
+        Assert.Equal(id, Assert.Single(Network(adapter, gateway, dns, direct, web)).Id);
+
+    [Fact]
+    public void Tjenester()
+    {
+        var f = Services([new("wuauserv", 4, 1), new("BITS", 3, 1), new("BFE", 2, 1)]);
+        Assert.Contains(f, x => x.Id == "tjeneste:wuauserv" && x.Title.EndsWith("er deaktivert"));
+        Assert.Contains(f, x => x.Id == "tjeneste:BFE" && x.Title.EndsWith("kjører ikke"));
+        Assert.DoesNotContain(f, x => x.Id == "tjeneste:BITS");
+    }
+}
+
+public class DiagnosisTests
+{
+    static Check Simple(string id, Severity s) => new(id, id, _ => Task.FromResult<IReadOnlyList<Finding>>([new(id, id, "", s)]));
+    static Scan Make(params Finding[] f) => new(DateTime.Now, false, [.. f]);
+
+    [Fact]
+    public async Task En_feil_stopper_ikke_resten_og_verst_kommer_forst()
+    {
+        var names = new List<string>();
+        var scan = await Diagnosis.RunAsync([Simple("a", Severity.Ok), new("b", "b", _ => throw new IOException("bom")), Simple("c", Severity.Critical)], new Now(names), default);
+        Assert.Equal([Severity.Critical, Severity.Unknown, Severity.Ok], scan.Findings.Select(f => f.Severity));
+        Assert.Equal("bom", scan.Findings[1].Details);
+        Assert.Equal(3, names.Count);
+    }
+    class Now(List<string> list) : IProgress<string> { public void Report(string value) { lock (list) list.Add(value); } }
+
+    [Fact]
+    public async Task Treg_kontroll_blir_ukjent()
+    {
+        var scan = await Diagnosis.RunAsync([new("a", "a", async c => { await Task.Delay(-1, c); return []; })], null, default, TimeSpan.FromMilliseconds(100));
+        Assert.Equal(Severity.Unknown, Assert.Single(scan.Findings).Severity);
+    }
+
+    [Fact]
+    public async Task Avbryt_stopper_powershell()
+    {
+        using var cancel = new CancellationTokenSource(500);
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Diagnosis.RunAsync([new("a", "a", c => { PowerShell.Run("Start-Sleep 30", c); return Task.FromResult<IReadOnlyList<Finding>>([]); })], null, cancel.Token));
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public void Lost_krever_et_faktisk_svar()
+    {
+        static Finding F(string check, string id, Severity s) => new(id, id, "", s) { Check = check };
+        var before = Make(F("a", "a1", Severity.Warning), F("b", "b1", Severity.Critical), F("c", "c1", Severity.Warning), F("d", "d1", Severity.Info));
+        var after = Make(F("a", "ok", Severity.Ok), F("b", "?", Severity.Unknown), F("c", "c1", Severity.Warning), F("d", "ok", Severity.Ok));
+        Assert.Equal("a1", Assert.Single(after.SolvedSince(before)).Id);
+    }
+
+    [Fact]
+    public void Historikk()
+    {
+        var dir = Directory.CreateTempSubdirectory("pcrydder").FullName;
+        try
+        {
+            var h = new ScanHistory(dir);
+            Assert.Empty(h.Load());
+            for (var i = 0; i < 25; i++) h.Add(Make(new Finding("æ" + i, "t", "x", Severity.Warning, "d", Fix.FlushDns) { Check = "c" }));
+            var all = h.Load();
+            Assert.Equal(20, all.Count);
+            Assert.Equal(new Finding("æ24", "t", "x", Severity.Warning, "d", Fix.FlushDns) { Check = "c" }, all[0].Findings[0]);
+            foreach (var bad in new[] { "{", "null", "[null]", "[{}]", "[{\"Findings\":[null]}]" })
+            {
+                File.WriteAllText(Path.Combine(dir, "skanninger.json"), bad);
+                Assert.Empty(h.Load());
+            }
+            h.Clear();
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Rapport_uten_personlige_opplysninger()
+    {
+        Assert.Equal(@"C:\Users\<bruker>\a.txt på <pc>, <bruker>, <ip-adresse>, Karianne", Report.Clean(@"C:\Users\Kari Nordmann\a.txt på PC-1, kari, 192.168.1.1, Karianne", "Kari", "PC-1"));
+        Assert.Contains("[Advarsel] Tittel", Report.ToText(Make(new Finding("a", "Tittel", "Tekst", Severity.Warning))));
+    }
+}
+
+public class AppDataTests
+{
+    [Fact]
+    public void Gammel_mappe_flyttes_uten_a_overskrive()
+    {
+        var root = Directory.CreateTempSubdirectory("pcrydder").FullName;
+        try
+        {
+            var (old, folder) = (Path.Combine(root, "PC-Rydder"), Path.Combine(root, "PC-Vaktmester"));
+            Assert.Equal(folder, AppData.Find(root)); // ny bruker
+            Directory.CreateDirectory(old);
+            var file = Path.Combine(old, "innstillinger.json");
+            File.WriteAllText(file, "gammel");
+            using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Equal(old, AppData.Find(root)); // i bruk: fortsett med den gamle
+            Assert.Equal(folder, AppData.Find(root));
+            Assert.Equal("gammel", File.ReadAllText(Path.Combine(folder, "innstillinger.json")));
+            Directory.CreateDirectory(old);
+            File.WriteAllText(file, "eldre");
+            Assert.Equal(folder, AppData.Find(root));
+            Assert.Equal("gammel", File.ReadAllText(Path.Combine(folder, "innstillinger.json")));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+}
+
+public class RepairTests
+{
+    [Theory]
+    [InlineData("[=====   42.0%   ===  ]", 42)]
+    [InlineData("Kontrollen er 7 % fullført.", 7)]
+    [InlineData("Versjon: 10.0.26100", null)]
+    [InlineData("400 %", null)]
+    public void Prosent(string line, int? expected) => Assert.Equal(expected, (int?)Repairs.Percent(line));
+
+    [Fact]
+    public void Alle_reparasjoner_har_ekte_filer_og_kontroller()
+    {
+        foreach (var r in Repairs.All)
+        {
+            Assert.All(r.Steps, s => Assert.True(File.Exists(s.File), s.File));
+            Assert.All(r.Checks, id => Assert.Contains(Checks.All, c => c.Id == id));
+            Assert.Equal("Reparer", new FindingRow(new("", "", "", Severity.Ok, null, r.Id)).FixText);
+        }
+    }
+
+    [Fact]
+    public async Task Kjorer_alle_trinn_og_lagrer_logg()
+    {
+        var dir = Directory.CreateTempSubdirectory("pcrydder").FullName;
+        try
+        {
+            var repair = Repairs.All[0] with
+            {
+                Steps = [new("feil", PowerShell.Exe, PowerShell.Arguments("'10.0 %'; throw 'æøå'"), System.Text.Encoding.UTF8),
+                         new("mangler", @"C:\finnes\ikke.exe", []),
+                         new("ok", PowerShell.Exe, PowerShell.Arguments("'ferdig'"), System.Text.Encoding.UTF8)],
+            };
+            var result = await Repairs.RunAsync(repair, new Progress<(string, double?)>(), dir);
+            Assert.False(result.Ok);
+            Assert.Equal([1, 2, 0], result.Steps.Select(s => s.ExitCode));
+            Assert.Equal(("æøå", "ferdig"), (result.Steps[0].LastLine, result.Steps[2].LastLine));
+            Assert.Contains("Avslutningskode: 1", File.ReadAllText(result.LogFile!));
+            Assert.Null(Repairs.Running);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Resultatet_lover_ikke_for_mye()
+    {
+        static Scan S(Severity s) => new(DateTime.Now, false, [new("x", "x", "", s)]);
+        var ok = new RepairResult([("a", 0, "")], "log");
+        string Title(RepairResult r, Severity before, Severity after) => RepairPage.Describe(Repairs.All[0], r, S(before), S(after)).Title;
+        Assert.Equal("Problemet er løst", Title(ok, Severity.Warning, Severity.Ok));
+        Assert.Equal("Reparasjonen er ferdig", Title(ok, Severity.Warning, Severity.Unknown));
+        Assert.Contains("vises fortsatt", Title(ok, Severity.Warning, Severity.Warning));
+        Assert.Equal("Ikke alt gikk bra", Title(new([("a", 5, "")], null), Severity.Warning, Severity.Ok));
+    }
+}

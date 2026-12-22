@@ -1,0 +1,116 @@
+<UserControl x:Class="PCRydder.Pages.DiagnosePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="SeverityIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Margin" Value="2,0,16,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Finding.Severity}" Value="Critical">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Finding.Severity}" Value="Warning">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Finding.Severity}" Value="Ok">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Count" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="Text" Value="–"/>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,14,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="ReportButton" Content="Lagre rapport" Click="ReportClick" IsEnabled="False"/>
+                <Button x:Name="ScanButton" Content="Start helsesjekk" MinWidth="130" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}" Click="ScanClick"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Diagnose" Style="{StaticResource Title}" Margin="0,0,0,4"/>
+                <TextBlock Text="Finner problemer og foreslår løsninger. Helsesjekken endrer ingenting." Style="{StaticResource Muted}"/>
+            </StackPanel>
+        </DockPanel>
+        <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" Visibility="Hidden" Margin="0,6,14,0"/>
+        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,8,14,0"/>
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,14,0">
+                <UniformGrid Columns="4" Margin="0,0,-8,10">
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel><TextBlock Text="Kritisk" Style="{StaticResource Muted}"/><TextBlock x:Name="CriticalCount" Style="{StaticResource Count}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel><TextBlock Text="Advarsler" Style="{StaticResource Muted}"/><TextBlock x:Name="WarningCount" Style="{StaticResource Count}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel><TextBlock Text="Ikke sjekket" Style="{StaticResource Muted}"/><TextBlock x:Name="UnknownCount" Style="{StaticResource Count}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel><TextBlock Text="I orden" Style="{StaticResource Muted}"/><TextBlock x:Name="OkCount" Style="{StaticResource Count}"/></StackPanel>
+                    </Border>
+                </UniformGrid>
+                <Border x:Name="Solved" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Løst siden forrige helsesjekk" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="SolvedText" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                </Border>
+                <ItemsControl x:Name="List" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Style="{StaticResource SeverityIcon}"
+                                               ToolTip="{Binding SeverityName}" AutomationProperties.Name="{Binding SeverityName}"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton x:Name="Toggle" Content="Detaljer" Visibility="{Binding DetailsVisibility}"
+                                                      AutomationProperties.Name="{Binding DetailsName}"/>
+                                        <Button Content="{Binding FixText}" Visibility="{Binding FixVisibility}" Margin="8,0,0,0" Click="FixClick"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Finding.Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Finding.Text}" Style="{StaticResource Muted}"/>
+                                        <TextBlock x:Name="Details" Text="{Binding Finding.Details}" Style="{StaticResource Muted}" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsChecked, ElementName=Toggle}" Value="True">
+                                    <Setter TargetName="Details" Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel x:Name="HistoryPanel" Visibility="Collapsed">
+                    <DockPanel Margin="0,18,0,8">
+                        <Button DockPanel.Dock="Right" Content="Slett historikk" Click="ClearClick"/>
+                        <TextBlock Text="Tidligere helsesjekker" Style="{StaticResource Heading}" Margin="2,0,0,0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ItemsControl x:Name="History" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Vis" MinWidth="80" Click="ShowClick" AutomationProperties.Name="{Binding ShowName}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Time}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Scan.Summary}" Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Verktøy" Style="{StaticResource Title}" Margin="0,0,0,4"/>
-        <TextBlock DockPanel.Dock="Top" Text="Bruker verktøyene som følger med Windows." Style="{StaticResource Muted}" Margin="0,0,0,14"/>
+        <TextBlock DockPanel.Dock="Top" Text="Bruker verktøyene som følger med Windows. Feilretting finner du under Reparasjon." Style="{StaticResource Muted}" Margin="0,0,0,14"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <ItemsControl x:Name="List" Margin="0,0,14,0" Focusable="False">
                 <ItemsControl.ItemTemplate>

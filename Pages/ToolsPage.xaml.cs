@@ -18,12 +18,9 @@ public partial class ToolsPage : UserControl
     public static readonly Tool[] All =
     [
         new("\uEDA2", "Optimaliser systemdisken", "TRIM for SSD eller defragmentering for harddisk. Windows velger riktig metode.", Commands: "defrag %SystemDrive% /O /U"),
-        new("\uE90F", "Reparer Windows-filer", "Finner og reparerer skadede systemfiler. Kan ta lang tid og trenger internett.", Commands: "dism /Online /Cleanup-Image /RestoreHealth & sfc /scannow"),
         new("\uEA99", "Rydd gamle Windows-komponenter", "Fjerner erstattede versjoner av systemfiler etter oppdateringer. Kan ta lang tid.", Commands: "dism /Online /Cleanup-Image /StartComponentCleanup"),
-        new("\uE774", "Tøm DNS-buffer", "Kan hjelpe når enkelte nettsider ikke vil laste.", Commands: "ipconfig /flushdns"),
         new("\uE72C", "Start Utforsker på nytt", "Hjelper når oppgavelinjen henger, eller etter endringer under Tilpasning.", RestartExplorer: true),
         new("\uE896", "Oppdater programmer", "Oppdaterer alle programmer Windows Package Manager kjenner. Lagre arbeidet ditt og lukk programmene først.", Commands: "winget upgrade --all"),
-        new("\uEDA2", "Sjekk systemdisken for feil", "Leter etter feil i filsystemet mens Windows kjører.", Commands: "chkdsk %SystemDrive% /scan"),
         new("\uE9D2", "Pålitelighetslogg", "Se når programmer og Windows har krasjet, dag for dag.", Open: "perfmon.exe", OpenArguments: "/rel"),
         new("\uE950", "Minnetest", "Sjekker om minnet (RAM) har feil. PC-en må starte på nytt.", Open: "mdsched.exe"),
         new("\uE772", "Enhetsbehandling", "Finn maskinvare med manglende eller defekte drivere.", Open: "devmgmt.msc"),

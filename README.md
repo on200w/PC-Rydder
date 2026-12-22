@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="docs/logo.png" width="112" alt="PC-Rydder-logo">
+  <img src="docs/logo.png" width="112" alt="PC-Vaktmester-logo">
 </p>
 
-<h1 align="center">PC-Rydder</h1>
+<h1 align="center">PC-Vaktmester</h1>
 
 <p align="center">
-  Alt-i-ett-verktøy for Windows 11: rydding, personvern, tilpasning og vedlikehold.<br>
+  Alt-i-ett-verktøy for Windows 11: feilsøking, rydding, personvern og tilpasning.<br>
   På norsk, og ingenting slettes før du har bekreftet.
 </p>
 
 <p align="center">
-  <img src="docs/personvern.png" width="820" alt="Personvern-siden med brytere for diagnosedata og sporing">
+  <img src="docs/diagnose.png" width="820" alt="Diagnose-siden med eksempel på funn og foreslåtte løsninger">
 </p>
 
 ## Funksjoner
@@ -18,6 +18,8 @@
 | Side | Hva du kan gjøre |
 | --- | --- |
 | **Oversikt** | Se minne, diskplass og hva som bruker mest minne, og få forslag til forbedringer |
+| **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
+| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk |
 | **Rydd opp** | Fjerne midlertidige filer, krasjrapporter, hurtigbuffer og gamle oppdateringsfiler, og tømme papirkurven |
 | **Oppstart** | Slå av og på programmer som starter sammen med PC-en |
 | **Optimalisering** | Justere strømmodus, visuelle effekter, spill, bakgrunnskjøring og Windows Update |
@@ -25,15 +27,34 @@
 | **Tilpasning** | Endre Utforsker, oppgavelinjen, Start-menyen, tema og vinduer |
 | **Apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
 | **Store filer** | Finne de 100 største filene i en mappe eller på en disk. Appen sletter ingen av dem |
-| **Verktøy** | Reparere Windows, sjekke disken, oppdatere programmer og feilsøke |
+| **Verktøy** | Optimalisere disken, oppdatere programmer og åpne nyttige Windows-verktøy |
 | **Sikkerhetskopi** | Lage gjenopprettingspunkt, lagre og bruke profiler, og tilbakestille alle brytere |
 
 De 68 innstillingene er merket med «Anbefalt» eller «Valgfritt», og hver av dem har en kort forklaring. Du kan søke i dem på hver side.
 
 Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-oppdatering, får du beskjed på Oversikt. Dette sjekkes når du åpner siden, ikke i bakgrunnen.
 
+### Helsesjekken
+
+Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
+
+- Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
+- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte.
+- De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
+- Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
+
+Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en.
+
 <details>
 <summary><b>Flere skjermbilder</b></summary>
+
+### Reparasjon
+
+![Reparasjon-siden med systemfiler, disk, oppdateringer og nettverk](docs/reparasjon.png)
+
+### Personvern
+
+![Personvern-siden med brytere for diagnosedata og sporing](docs/personvern.png)
 
 ### Tilpasning
 
@@ -41,7 +62,7 @@ Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-op
 
 ### Verktøy
 
-![Verktøy-siden med reparasjon, diskkontroll og programoppdatering](docs/verktoy.png)
+![Verktøy-siden med diskoptimalisering, programoppdatering og Windows-verktøy](docs/verktoy.png)
 
 </details>
 
@@ -80,6 +101,7 @@ Logg inn med din egen konto når Windows spør. Bruker du en annen konto, endres
 **Kan ikke angres**
 
 - Slettede filer kan ikke hentes tilbake. Du ser hva som slettes og hvor stort det er før du bekrefter.
+- Reparasjoner kan ikke angres. Appen forklarer hva som skjer før du bekrefter, og lagrer en logg.
 - Fjernede apper må installeres på nytt. De fleste finnes i Microsoft Store, men innhold som bare var lagret i appen, blir borte.
 - Slår du av Recall, kan øyeblikksbilder som alt er lagret, bli slettet.
 
@@ -103,12 +125,15 @@ Noen valg bruker Windows-policyer, og da viser Windows eller Edge denne teksten.
 **Hvorfor skjedde det ingenting da jeg endret en bryter?**
 Noen valg virker først når du starter Utforsker på nytt (under Verktøy), logger på igjen eller starter PC-en på nytt.
 
-**Hvor lagres sikkerhetskopien av innstillingene?**
-I `%LOCALAPPDATA%\PC-Rydder`. Sletter du mappen, kan ikke appen lenger tilbakestille valgene dine.
+**Hvor lagres sikkerhetskopien, helsesjekkene og loggene?**
+I `%LOCALAPPDATA%\PC-Vaktmester`. Sletter du mappen, kan ikke appen lenger tilbakestille valgene dine.
+
+**Har appen byttet navn?**
+Ja, den het PC-Rydder til og med versjon 3.0. Sikkerhetskopien fra den gamle versjonen flyttes automatisk første gang du starter PC-Vaktmester.
 
 ## For utviklere
 
-Appen er skrevet i C# med WPF og bruker ingen eksterne pakker.
+Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xUnit og kjøres med `dotnet test Tests`.
 
 | Fil | Innhold |
 | --- | --- |
@@ -116,11 +141,15 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker.
 | `Tweaks.cs` | Endring, tilbakestilling og profiler |
 | `WindowsSettings.cs` | Animasjoner og strømmodus |
 | `Apps.cs` | Forhåndsinstallerte apper og gjenopprettingspunkt |
+| `Checks.cs` | Kontrollene i helsesjekken. Legg til nye her |
+| `Diagnosis.cs` | Kjøring av helsesjekken, historikk og rapporter |
+| `Repairs.cs` | Reparasjonene og loggføring av dem |
 | `Cleaner.cs` | Hva som kan ryddes, og selve slettingen |
 | `Startup.cs` | Oppstartsprogrammer |
 | `BigFiles.cs` | Søk etter store filer |
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |
+| `Tests/` | Enhetstester |
 | `Logo.xaml` | Logoen som vektortegning (`app.ico` er laget fra denne) |
 
 ## Takk til

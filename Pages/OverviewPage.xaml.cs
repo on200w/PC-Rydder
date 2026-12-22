@@ -59,6 +59,11 @@ public partial class OverviewPage : UserControl
         var changed = TweakStore.Default.GetChanged(Tweaks.All);
         if (changed.Count > 0)
             list.Add(new($"Innstillinger som er endret siden du valgte dem: {changed.Count}", "Windows-oppdateringer kan sette ting tilbake.", "Se endringer", Action: ReviewChangedAsync));
+        var scan = ScanHistory.Default.Load().FirstOrDefault();
+        if (scan is null || scan.Time < DateTime.Now.AddDays(-30))
+            list.Add(new("Ta en helsesjekk", "Finner krasj, feil på disker og problemer med oppdateringer og nettverk. Tar under et minutt.", "Åpne diagnose", PageId.Diagnose));
+        else if (scan.Critical + scan.Warnings > 0)
+            list.Add(new($"Siste helsesjekk: {scan.Summary}", "Se hva som ble funnet, og hva du kan gjøre.", "Se funn", PageId.Diagnose));
         foreach (var d in disks.Where(d => d.UsedPercent >= 90))
             list.Add(new($"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Finn filene som tar mest.", "Finn store filer", PageId.BigFiles));
         if (startup > 6)
@@ -87,7 +92,7 @@ public partial class OverviewPage : UserControl
     async Task ReviewChangedAsync()
     {
         var changed = TweakStore.Default.GetChanged(Tweaks.All);
-        var text = "Dette valgte du i PC-Rydder, men det er endret etterpå:\n\n" +
+        var text = "Dette valgte du i PC-Vaktmester, men det er endret etterpå:\n\n" +
             string.Join("\n", changed.Select(c => $"•  {c.Tweak.Name}: du valgte {(c.Wanted ? "på" : "av")}" + (c.Tweak.Usable ? "" : " (krever administrator)")));
         if (await window.AskAsync("Bruke valgene dine igjen?", text, "Bruk mine valg", "Behold som nå"))
             await window.ApplyAsync(changed.Where(c => c.Tweak.Usable));
