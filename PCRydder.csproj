@@ -7,11 +7,19 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PCRydder</RootNamespace>
     <AssemblyName>PC-Vaktmester</AssemblyName>
-    <Version>3.1.0</Version>
+    <Version>3.2.0</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- ThemeMode (Windows 11-stil) er merket som eksperimentell i WPF -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <!-- «dotnet publish» lager én fil med .NET inni, så brukerne slipper å installere noe -->
+  <PropertyGroup>
+    <PublishSelfContained>true</PublishSelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- WPF i .NET 11 starter ikke uten full utpakking (til %TEMP%\.net, første gang appen startes) -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
   </PropertyGroup>
   <!-- Testene er et eget prosjekt -->
   <PropertyGroup>

@@ -19,12 +19,15 @@ public partial class MainWindow : Window
     readonly Dictionary<PageId, UserControl> pages = [];
     TaskCompletionSource<bool>? dialog;
     bool closeAnyway;
+    Release? update;
 
     public MainWindow()
     {
         InitializeComponent();
         AdminButton.Visibility = IsAdmin ? Visibility.Collapsed : Visibility.Visible;
         AdminText.Visibility = IsAdmin ? Visibility.Visible : Visibility.Collapsed;
+        VersionText.Text = $"Versjon {Updater.Current}";
+        Loaded += async (_, _) => await CheckForUpdateAsync();
         Nav.ItemsSource = new NavEntry[]
         {
             new(PageId.Overview, "\uE80F", "Oversikt", () => new OverviewPage(this)),
@@ -131,6 +134,41 @@ public partial class MainWindow : Window
     {
         if (Repairs.Running is { } repair) await TellAsync("Vent litt", $"«{repair.Name}» er ikke ferdig ennå.");
         else if (Shell.Start(Environment.ProcessPath!, page.ToString(), admin: true)) Close();
+    }
+
+    async Task CheckForUpdateAsync()
+    {
+        _ = Updater.CleanUpAsync();
+        update = await Updater.CheckAsync();
+        if (update is null) return;
+        UpdateButton.Content = $"Oppdater til {update.Version}";
+        UpdateButton.Visibility = Visibility.Visible;
+    }
+
+    async void UpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (update is null || !await AskAsync($"Oppdatere til versjon {update.Version}?",
+            $"Du har versjon {Updater.Current}. Den nye versjonen er på {Cleaner.FormatSize(update.Size)}. Appen starter på nytt når nedlastingen er ferdig, og innstillingene dine beholdes.",
+            "Oppdater", "Ikke nå")) return;
+        UpdateButton.IsEnabled = false;
+        try
+        {
+            var file = await Updater.DownloadAsync(update, new Progress<int>(p => UpdateButton.Content = $"Laster ned {p} %"));
+            if (Repairs.Running is { } repair) await TellAsync("Vent litt", $"«{repair.Name}» er ikke ferdig ennå. Oppdater når den er ferdig.");
+            else if (Updater.StartInstall(file)) { Close(); return; }
+            else await TellAsync("Kunne ikke oppdatere", "Windows fikk ikke startet den nye versjonen.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await TellAsync("Kunne ikke oppdatere", "Appen får ikke lagre i mappen den ligger i." +
+                (IsAdmin ? "" : " Flytt den til for eksempel skrivebordet, eller start den som administrator."));
+        }
+        catch (Exception error) when (error is System.Net.Http.HttpRequestException or OperationCanceledException or IOException)
+        {
+            await TellAsync("Kunne ikke oppdatere", error is OperationCanceledException ? "Nedlastingen stoppet opp. Sjekk nettet og prøv igjen." : error.Message);
+        }
+        UpdateButton.Content = $"Oppdater til {update.Version}";
+        UpdateButton.IsEnabled = true;
     }
 
     protected override async void OnClosing(CancelEventArgs e)

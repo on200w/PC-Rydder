@@ -1,3 +1,24 @@
+using System.Windows;
+
 namespace PCRydder;
 
-public partial class App : System.Windows.Application;
+public partial class App : Application
+{
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        if (e.Args is [Updater.InstallArgument, var id, var target] && int.TryParse(id, out var process))
+        {
+            try { Updater.Install(process, target); }
+            catch (Exception error) when (Updater.IsFileError(error))
+            {
+                MessageBox.Show($"Den gamle versjonen er beholdt. Lukk alle vinduer med PC-Vaktmester og prøv igjen.\n\n{error.Message}",
+                    "Kunne ikke oppdatere PC-Vaktmester", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            Shell.Start(target);
+            Shutdown();
+            return;
+        }
+        new MainWindow().Show();
+    }
+}

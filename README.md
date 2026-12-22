@@ -43,7 +43,7 @@ Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, 
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 
-Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en.
+Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en. Når appen starter, kontakter den også `api.github.com` for å se etter ny versjon.
 
 <details>
 <summary><b>Flere skjermbilder</b></summary>
@@ -70,24 +70,33 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 
 ### Last ned
 
-1. Installer [.NET 11 Desktop Runtime](https://aka.ms/dotnet/11.0/windowsdesktop-runtime-win-x64.exe) hvis du ikke har det.
-2. Last ned `PC-Vaktmester.exe` fra [nettsiden](https://on200w.github.io/PC-Rydder/) og åpne filen.
+Last ned [`PC-Vaktmester.exe`](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe) (ca. 64 MB) og åpne filen. Du trenger ikke å installere noe. Første gang den starter, pakker den ut rundt 120 MB i `%TEMP%\.net\PC-Vaktmester`. Du finner den også på [nettsiden](https://on200w.github.io/PC-Vaktmester/).
+
+### Oppdatere
+
+Når appen starter, spør den GitHub om det finnes en ny versjon. Da får du en «Oppdater»-knapp nede til venstre. Ingenting lastes ned før du bekrefter, og filen kontrolleres mot kontrollsummen fra GitHub før den tas i bruk.
+
+Versjon 3.1 og eldre kan ikke oppdatere seg selv. Last ned den nye filen én gang, og bytt ut den gamle.
 
 ### Bygg selv
 
 Du trenger Windows 11 (64-bit) og [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) for å bygge appen.
 
 ```powershell
-git clone https://github.com/on200w/PC-Rydder.git
-cd PC-Rydder
+git clone https://github.com/on200w/PC-Vaktmester.git
+cd PC-Vaktmester
 dotnet run
 ```
 
-Slik lager du én `.exe`-fil i mappen `publish`:
+Slik lager du én `.exe`-fil med .NET inni, i mappen `publish`:
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o publish
+dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -o publish
 ```
+
+### Gi ut en ny versjon
+
+Øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger filen og legger den ut som en utgivelse. Nettsiden peker alltid til den nyeste.
 
 ### Administrator
 
@@ -152,10 +161,11 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `Cleaner.cs` | Hva som kan ryddes, og selve slettingen |
 | `Startup.cs` | Oppstartsprogrammer |
 | `BigFiles.cs` | Søk etter store filer |
+| `Updater.cs` | Ser etter nye versjoner og bytter ut programfilen |
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |
 | `Tests/` | Enhetstester |
-| `docs/` | Nettsiden og filen som lastes ned. Kopier inn ny `.exe` og endre versjonsnummeret i `index.html` ved nye versjoner |
+| `docs/` | Nettsiden |
 | `Logo.xaml` | Logoen som vektortegning (`app.ico` er laget fra denne) |
 
 ## Takk til

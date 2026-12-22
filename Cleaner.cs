@@ -37,6 +37,9 @@ public static class Cleaner
         AttributesToSkip = FileAttributes.ReparsePoint,
     };
 
+    // Appen pakkes ut i Temp når den starter, og må ikke rydde bort seg selv mens den kjører.
+    static readonly string OwnFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory));
+
     public static List<CleanCategory> GetCategories()
     {
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -187,6 +190,7 @@ public static class Cleaner
         {
             if (entry is FileInfo f) { HandleFile(f, cutoff, delete, total); continue; }
             var sub = (DirectoryInfo)entry;
+            if (sub.FullName.Equals(OwnFolder, StringComparison.OrdinalIgnoreCase)) continue;
             var old = IsOld(sub, cutoff);
             Walk(sub, cutoff, delete, total);
             if (!delete || !old) continue;

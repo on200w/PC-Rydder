@@ -1,0 +1,40 @@
+# Lager en ny utgivelse når <Version> i PCRydder.csproj er endret på main
+name: Utgivelse
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: utgivelse
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Finn versjon
+        id: version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' PCRydder.csproj)
+          test -n "$version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          tags=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -qxF "v$version" <<< "$tags"; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-dotnet@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          dotnet-version: 11.0.x
+      - name: Test
+        if: steps.version.outputs.new == 'true'
+        run: dotnet test Tests
+      - name: Bygg
+        if: steps.version.outputs.new == 'true'
+        run: dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -o publish
+      - name: Publiser
+        if: steps.version.outputs.new == 'true'
+        run: gh release create "${{ steps.version.outputs.tag }}" publish/PC-Vaktmester.exe --target "$GITHUB_SHA" --title "PC-Vaktmester ${{ steps.version.outputs.tag }}" --generate-notes
