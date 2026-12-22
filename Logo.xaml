@@ -7,8 +7,8 @@
                 <GeometryDrawing>
                     <GeometryDrawing.Brush>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#2563EB" Offset="0"/>
-                            <GradientStop Color="#06B6D4" Offset="1"/>
+                            <GradientStop Color="#00474D" Offset="0"/>
+                            <GradientStop Color="#008F99" Offset="1"/>
                         </LinearGradientBrush>
                     </GeometryDrawing.Brush>
                     <GeometryDrawing.Geometry>
@@ -17,17 +17,23 @@
                 </GeometryDrawing>
                 <GeometryDrawing>
                     <GeometryDrawing.Pen>
-                        <Pen Brush="White" Thickness="16"/>
+                        <Pen Brush="#CCFCFF" Thickness="16"/>
                     </GeometryDrawing.Pen>
                     <GeometryDrawing.Geometry>
                         <RectangleGeometry Rect="40,50,176,122" RadiusX="16" RadiusY="16"/>
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="White">
+                <GeometryDrawing Brush="#CCFCFF">
                     <GeometryDrawing.Geometry>
                         <GeometryGroup FillRule="Nonzero">
                             <RectangleGeometry Rect="116,172,24,26"/>
                             <RectangleGeometry Rect="80,194,96,16" RadiusX="8" RadiusY="8"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#33F1FF">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup FillRule="Nonzero">
                             <PathGeometry Figures="M118,68 C122,98 131,107 161,111 C131,115 122,124 118,154 C114,124 105,115 75,111 C105,107 114,98 118,68 Z"/>
                             <PathGeometry Figures="M172,72 C174,84 178,88 190,90 C178,92 174,96 172,108 C170,96 166,92 154,90 C166,88 170,84 172,72 Z"/>
                         </GeometryGroup>
