@@ -68,6 +68,13 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 
 ## Kom i gang
 
+### Last ned
+
+1. Installer [.NET 11 Desktop Runtime](https://aka.ms/dotnet/11.0/windowsdesktop-runtime-win-x64.exe) hvis du ikke har det.
+2. Last ned `PC-Vaktmester.exe` fra [nettsiden](https://on200w.github.io/PC-Rydder/) og åpne filen.
+
+### Bygg selv
+
 Du trenger Windows 11 (64-bit) og [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) for å bygge appen.
 
 ```powershell
@@ -81,8 +88,6 @@ Slik lager du én `.exe`-fil i mappen `publish`:
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o publish
 ```
-
-PC-er som bare skal kjøre den ferdige filen, trenger [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0).
 
 ### Administrator
 
@@ -150,6 +155,7 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |
 | `Tests/` | Enhetstester |
+| `docs/` | Nettsiden og filen som lastes ned. Kopier inn ny `.exe` og endre versjonsnummeret i `index.html` ved nye versjoner |
 | `Logo.xaml` | Logoen som vektortegning (`app.ico` er laget fra denne) |
 
 ## Takk til
