@@ -7,7 +7,7 @@ using PCRydder.Pages;
 
 namespace PCRydder;
 
-public enum PageId { Overview, Clean, Startup, Tweaks, BigFiles, Tools }
+public enum PageId { Overview, Clean, Startup, Performance, Privacy, Customize, Apps, BigFiles, Tools, Backup }
 
 public record NavEntry(PageId Id, string Icon, string Title, Func<UserControl> Create);
 
@@ -29,9 +29,16 @@ public partial class MainWindow : Window
             new(PageId.Overview, "\uE80F", "Oversikt", () => new OverviewPage(this)),
             new(PageId.Clean, "\uEA99", "Rydd opp", () => new CleanPage(this)),
             new(PageId.Startup, "\uE7E8", "Oppstart", () => new StartupPage(this)),
-            new(PageId.Tweaks, "\uEC4A", "Optimalisering", () => new TweaksPage(this)),
+            new(PageId.Performance, "\uEC4A", "Optimalisering", () => new TweaksPage(this, TweakGroup.Performance,
+                "Optimalisering", "Alle valg kan angres. Noen virker først etter ny pålogging.")),
+            new(PageId.Privacy, "\uE72E", "Personvern", () => new TweaksPage(this, TweakGroup.Privacy,
+                "Personvern", "Bestem hva Windows samler inn og viser deg. Alle brytere kan settes tilbake.")),
+            new(PageId.Customize, "\uE771", "Tilpasning", () => new TweaksPage(this, TweakGroup.Customize,
+                "Tilpasning", "Virker ikke endringen med en gang? Start Utforsker på nytt under Verktøy.")),
+            new(PageId.Apps, "\uE71D", "Apper", () => new AppsPage(this)),
             new(PageId.BigFiles, "\uE8B7", "Store filer", () => new BigFilesPage()),
             new(PageId.Tools, "\uE90F", "Verktøy", () => new ToolsPage(this)),
+            new(PageId.Backup, "\uE777", "Sikkerhetskopi", () => new BackupPage(this)),
         };
         Nav.SelectedIndex = 0;
     }
@@ -46,11 +53,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Viser en dialog. Returnerer true bare hvis brukeren trykker på hovedknappen.</summary>
-    public Task<bool> AskAsync(string title, string text, string yes)
+    public Task<bool> AskAsync(string title, string text, string yes, string no = "Avbryt")
     {
         DialogYes.Content = yes;
         DialogYes.Visibility = Visibility.Visible;
-        return ShowDialogAsync(title, text, "Avbryt");
+        return ShowDialogAsync(title, text, no);
     }
 
     public Task TellAsync(string title, string text)
@@ -80,6 +87,35 @@ public partial class MainWindow : Window
         Overlay.Visibility = Visibility.Collapsed;
         Main.IsEnabled = true;
         dialog?.TrySetResult(result);
+    }
+
+    public static string Describe(IEnumerable<(Tweak Tweak, bool On)> changes) =>
+        string.Join("\n", changes.Select(c => $"•  {c.Tweak.Name}: {(c.On ? "slås på" : "slås av")}"));
+
+    /// <summary>Gjør endringene og sier fra om dem som ikke gikk. En feil stopper ikke resten.</summary>
+    public async Task ApplyAsync(IEnumerable<(Tweak Tweak, bool On)> changes)
+    {
+        var failed = new List<string>();
+        foreach (var (tweak, on) in changes)
+        {
+            try { TweakStore.Default.Apply(tweak, on); }
+            catch (Exception e) when (TweakStore.IsExpected(e)) { failed.Add($"•  {tweak.Name}: {e.Message}"); }
+        }
+        Broadcast.SettingsChanged();
+        if (failed.Count > 0) await TellAsync("Noe kunne ikke endres", string.Join("\n", failed));
+    }
+
+    public async Task RestoreAsync(IEnumerable<Tweak> tweaks)
+    {
+        try
+        {
+            var failed = TweakStore.Default.Restore(tweaks);
+            Broadcast.SettingsChanged();
+            if (failed.Count > 0)
+                await TellAsync("Noe kunne ikke tilbakestilles", string.Join("\n", failed.Select(t => "•  " + t.Name)) +
+                    (IsAdmin ? "" : "\n\nStart appen som administrator og prøv igjen."));
+        }
+        catch (Exception e) when (TweakStore.IsExpected(e)) { await TellAsync("Kunne ikke tilbakestille", e.Message); }
     }
 
     void RestartAsAdmin(object sender, RoutedEventArgs e)

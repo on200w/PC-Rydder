@@ -1,119 +1,229 @@
-using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Text.Json;
 using Microsoft.Win32;
 
 namespace PCRydder;
 
-/// <summary>En Windows-innstilling som kan slås av og på. Recommended er null når det er smak og behag.</summary>
-public record Tweak(string Id, string Name, string Description, bool? Recommended, Func<bool> Get, Action<bool> Set);
+public enum TweakGroup { Performance, Privacy, Customize }
 
-public static class Tweaks
+/// <summary>
+/// En registerverdi og hva den skal være når funksjonen er på og av. null betyr at verdien slettes.
+/// AlsoOff er andre verdier som også betyr «av».
+/// </summary>
+public record RegValue(RegistryHive Hive, string Key, string Name, object? On, object? Off, bool DefaultOn = true, object? AlsoOff = null)
 {
-    const string CV = @"Software\Microsoft\Windows\CurrentVersion\";
+    // Policies-nøklene er skrivebeskyttet for vanlige brukere, også under HKEY_CURRENT_USER.
+    public bool NeedsAdmin => Hive != RegistryHive.CurrentUser || Key.Contains(@"\Policies\", StringComparison.OrdinalIgnoreCase);
 
-    public static readonly IReadOnlyList<Tweak> All =
-    [
-        new("animations", "Animasjoner", "Slå av for at vinduer og menyer skal åpnes med en gang", null, Animations.Get, Animations.Set),
-        Reg("transparency", "Gjennomsiktighet", "Slå av for å avlaste grafikken på svakere PC-er", null, CV + @"Themes\Personalize", "EnableTransparency", true),
-        Reg("gamemode", "Spillmodus", "Prioriterer spillet foran bakgrunnsoppgaver mens du spiller", true, @"Software\Microsoft\GameBar", "AutoGameModeEnabled", true),
-        Reg("recording", "Spillopptak i bakgrunnen", "Tar opp hele tiden mens du spiller, og kan gi lavere FPS", false, CV + "GameDVR", "HistoricalCaptureEnabled", false),
-        Reg("silentapps", "Automatisk installerte forslag", "Lar Windows installere foreslåtte apper uten å spørre", false, CV + "ContentDeliveryManager", "SilentInstalledAppsEnabled", true),
-        Reg("tips", "Tips og forslag", "Varsler med tips om hvordan du bruker Windows", false, CV + "ContentDeliveryManager", "SubscribedContent-338389Enabled", true),
-        Reg("startads", "Anbefalinger i Start-menyen", "Tips, snarveier og foreslåtte apper i Start", false, CV + @"Explorer\Advanced", "Start_IrisRecommendations", true),
-        Reg("highlights", "Søkehøydepunkter", "Bilder og nyheter fra nettet i søkefeltet", false, CV + "SearchSettings", "IsDynamicSearchBoxEnabled", true),
-    ];
-
-    /// <summary>Innstilling lagret som 0/1 under HKEY_CURRENT_USER.</summary>
-    public static Tweak Reg(string id, string name, string description, bool? recommended, string key, string value, bool defaultOn) =>
-        new(id, name, description, recommended,
-            () =>
-            {
-                using var k = Registry.CurrentUser.OpenSubKey(key);
-                return k?.GetValue(value) is int i ? i != 0 : defaultOn;
-            },
-            on =>
-            {
-                using var k = Registry.CurrentUser.CreateSubKey(key);
-                k.SetValue(value, on ? 1 : 0, RegistryValueKind.DWord);
-            });
-
-    // ---- Slik det var før første endring ----
-
-    public static readonly string BackupFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PC-Rydder", "opprinnelig.json");
-
-    public static void Apply(Tweak tweak, bool on) => Apply(tweak, on, All, BackupFile);
-
-    public static void Apply(Tweak tweak, bool on, IReadOnlyList<Tweak> all, string backup)
+    public object? Read()
     {
-        if (!File.Exists(backup))
+        using var root = RegistryKey.OpenBaseKey(Hive, RegistryView.Registry64);
+        using var key = root.OpenSubKey(Key);
+        return key?.GetValue(Name);
+    }
+
+    public bool IsOn()
+    {
+        var value = Read();
+        if (value is null) return DefaultOn;
+        if (value.Equals(Off) || value.Equals(AlsoOff)) return false;
+        return value.Equals(On) || DefaultOn;
+    }
+
+    public void Write(object? value)
+    {
+        using var root = RegistryKey.OpenBaseKey(Hive, RegistryView.Registry64);
+        if (value is not null)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
-            File.WriteAllText(backup, JsonSerializer.Serialize(all.ToDictionary(t => t.Id, t => t.Get())));
+            using var key = root.CreateSubKey(Key);
+            key.SetValue(Name, value, value is int ? RegistryValueKind.DWord : RegistryValueKind.String);
+            return;
         }
-        tweak.Set(on);
-    }
-
-    public static void Restore() => Restore(All, BackupFile);
-
-    public static void Restore(IReadOnlyList<Tweak> all, string backup)
-    {
-        var saved = JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(backup)) ?? [];
-        foreach (var t in all)
-            if (saved.TryGetValue(t.Id, out var on) && t.Get() != on) t.Set(on);
-        File.Delete(backup);
+        bool empty;
+        using (var key = root.OpenSubKey(Key, writable: true))
+        {
+            if (key is null) return;
+            key.DeleteValue(Name, throwOnMissingValue: false);
+            empty = key.ValueCount == 0 && key.SubKeyCount == 0;
+        }
+        // Noen innstillinger (klassisk høyreklikkmeny) gjelder så lenge nøkkelen finnes, selv om den er tom.
+        if (empty) root.DeleteSubKey(Key, throwOnMissingSubKey: false);
     }
 }
 
-public static class Animations
+/// <summary>
+/// En Windows-funksjon som kan slås av og på. Recommended er null når det er smak og behag.
+/// Bruker enten Values eller, for det som ikke ligger i registeret, Get og Set.
+/// </summary>
+public record Tweak(string Id, TweakGroup Group, string Category, string Name, string Description, bool? Recommended, params RegValue[] Values)
 {
-    [DllImport("user32.dll", SetLastError = true)]
-    static extern bool SystemParametersInfoW(uint action, uint param, ref int value, uint flags);
+    public Func<bool>? Get { get; init; }
+    public Action<bool>? Set { get; init; }
 
-    [DllImport("user32.dll", SetLastError = true)]
-    static extern bool SystemParametersInfoW(uint action, uint param, IntPtr value, uint flags);
+    public bool NeedsAdmin => Values.Any(v => v.NeedsAdmin);
+    public bool Usable => MainWindow.IsAdmin || !NeedsAdmin;
 
-    public static bool Get()
+    public bool IsOn() => Get?.Invoke() ?? Values.Any(v => v.IsOn());
+
+    public void Write(bool on)
     {
-        var on = 1;
-        SystemParametersInfoW(0x1042, 0, ref on, 0); // SPI_GETCLIENTAREAANIMATION
-        return on != 0;
-    }
-
-    public static void Set(bool on)
-    {
-        // SPI_SETCLIENTAREAANIMATION. 3 = lagre og varsle åpne programmer
-        if (!SystemParametersInfoW(0x1043, 0, (IntPtr)(on ? 1 : 0), 3)) throw new Win32Exception();
+        Set?.Invoke(on);
+        foreach (var v in Values) v.Write(on ? v.On : v.Off);
     }
 }
 
-/// <summary>Strømmodus når PC-en er koblet til strøm (samme valg som i Innstillinger).</summary>
-public static class PowerMode
+/// <summary>En registerverdi slik den var før første endring. Number og Text er begge null hvis den ikke fantes.</summary>
+public record SavedValue(RegistryHive Hive, string Key, string Name, int? Number, string? Text)
 {
-    public static readonly (string Name, Guid Id)[] Modes =
-    [
-        ("Best strømeffektivitet", new("961cc777-2547-4f9d-8174-7d86181b8a7a")),
-        ("Balansert", Guid.Empty),
-        ("Best ytelse", new("ded574b5-45a0-4f42-8737-46345c09c238")),
-    ];
+    public bool Matches(RegValue v) => Hive == v.Hive && Name == v.Name && Key.Equals(v.Key, StringComparison.OrdinalIgnoreCase);
+}
 
-    [DllImport("powrprof.dll")]
-    static extern uint PowerGetUserConfiguredACPowerMode(out Guid mode);
+public class TweakState
+{
+    /// <summary>Opprinnelig av/på for innstillinger uten registerverdier, og fra PC-Rydder 2.0.</summary>
+    public Dictionary<string, bool> Original { get; set; } = [];
+    public List<SavedValue> Values { get; set; } = [];
+    /// <summary>Det brukeren sist valgte. Brukes til å oppdage at Windows har endret noe.</summary>
+    public Dictionary<string, bool> Wanted { get; set; } = [];
+}
 
-    [DllImport("powrprof.dll")]
-    static extern uint PowerSetUserConfiguredACPowerMode(in Guid mode);
+/// <summary>
+/// Endrer innstillinger, og tar vare på hvordan de var fra før.
+/// Kall Broadcast.SettingsChanged én gang når alle endringene er gjort.
+/// </summary>
+public class TweakStore(string folder)
+{
+    public static readonly TweakStore Default = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PC-Rydder"));
 
-    /// <summary>Null hvis denne Windows-versjonen eller strømplanen ikke støtter strømmodus.</summary>
-    public static Guid? Get()
+    string StateFile => Path.Combine(folder, "innstillinger.json");
+    string OldBackup => Path.Combine(folder, "opprinnelig.json"); // fra versjon 2.0
+
+    TweakState Load()
     {
-        try { return PowerGetUserConfiguredACPowerMode(out var mode) == 0 ? mode : null; }
-        catch (EntryPointNotFoundException) { return null; }
+        if (File.Exists(StateFile))
+            return JsonSerializer.Deserialize<TweakState>(File.ReadAllText(StateFile)) ?? new();
+        return File.Exists(OldBackup)
+            ? new() { Original = JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(OldBackup)) ?? [] }
+            : new();
     }
 
-    public static bool Set(Guid mode)
+    void Save(TweakState state)
     {
-        try { return PowerSetUserConfiguredACPowerMode(mode) == 0; }
-        catch (EntryPointNotFoundException) { return false; }
+        Directory.CreateDirectory(folder);
+        var temp = StateFile + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(state));
+        File.Move(temp, StateFile, overwrite: true);
+        File.Delete(OldBackup); // innholdet er nå med i StateFile
     }
+
+    public void Apply(Tweak tweak, bool on)
+    {
+        var state = Load();
+        if (!state.Original.ContainsKey(tweak.Id))
+        {
+            if (tweak.Get is not null) state.Original[tweak.Id] = tweak.IsOn();
+            foreach (var v in tweak.Values.Where(v => !state.Values.Any(s => s.Matches(v))))
+                state.Values.Add(v.Read() switch
+                {
+                    null => new(v.Hive, v.Key, v.Name, null, null),
+                    int i => new(v.Hive, v.Key, v.Name, i, null),
+                    string s => new(v.Hive, v.Key, v.Name, null, s),
+                    _ => throw new IOException($"«{tweak.Name}» er lagret i et ukjent format og ble ikke endret."),
+                });
+        }
+        Save(state); // før endringen, så den alltid kan angres
+        tweak.Write(on);
+        state.Wanted[tweak.Id] = on;
+        Save(state);
+    }
+
+    public bool CanRestore(IEnumerable<Tweak> tweaks)
+    {
+        var state = TryLoad();
+        return tweaks.Any(t => HasOriginal(state, t));
+    }
+
+    static bool HasOriginal(TweakState state, Tweak t) =>
+        state.Original.ContainsKey(t.Id) || state.Values.Any(s => t.Values.Any(s.Matches));
+
+    /// <summary>Setter tilbake slik det var før første endring. Returnerer dem som ikke lot seg endre.</summary>
+    public List<Tweak> Restore(IEnumerable<Tweak> tweaks)
+    {
+        var state = Load();
+        var failed = new List<Tweak>();
+        foreach (var t in tweaks.Where(t => HasOriginal(state, t)).ToList())
+        {
+            try
+            {
+                foreach (var s in state.Values.Where(s => t.Values.Any(s.Matches)).ToList())
+                    t.Values.First(s.Matches).Write((object?)s.Number ?? s.Text);
+                if (state.Original.TryGetValue(t.Id, out var on) && t.IsOn() != on) t.Write(on);
+            }
+            catch (Exception e) when (IsExpected(e)) { failed.Add(t); continue; }
+            state.Values.RemoveAll(s => t.Values.Any(s.Matches));
+            state.Original.Remove(t.Id);
+            state.Wanted.Remove(t.Id);
+        }
+        Save(state);
+        return failed;
+    }
+
+    /// <summary>Innstillinger som ikke lenger er slik brukeren valgte, for eksempel etter en Windows-oppdatering.</summary>
+    public List<(Tweak Tweak, bool Wanted)> GetChanged(IEnumerable<Tweak> tweaks)
+    {
+        var wanted = TryLoad().Wanted;
+        return [.. tweaks.Where(t => wanted.TryGetValue(t.Id, out var on) && t.IsOn() != on).Select(t => (t, wanted[t.Id]))];
+    }
+
+    /// <summary>Godtar innstillingene slik de er nå.</summary>
+    public void Forget(IEnumerable<Tweak> tweaks)
+    {
+        var state = Load();
+        foreach (var t in tweaks) state.Wanted.Remove(t.Id);
+        Save(state);
+    }
+
+    TweakState TryLoad()
+    {
+        try { return Load(); }
+        catch (Exception e) when (IsExpected(e)) { return new(); }
+    }
+
+    public static bool IsExpected(Exception e) =>
+        e is UnauthorizedAccessException or SecurityException or IOException or JsonException or System.ComponentModel.Win32Exception;
+}
+
+/// <summary>Profil: en fil med av/på for hver innstilling, som kan brukes på en annen PC.</summary>
+public static class Profile
+{
+    static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    public static void Export(string file, IEnumerable<Tweak> tweaks) =>
+        File.WriteAllText(file, JsonSerializer.Serialize(tweaks.ToDictionary(t => t.Id, t => t.IsOn()), Options));
+
+    /// <summary>Leser filen og returnerer det som er annerledes på denne PC-en. Ukjente innstillinger hoppes over.</summary>
+    public static List<(Tweak Tweak, bool On)> Compare(string file, IEnumerable<Tweak> tweaks)
+    {
+        var saved = JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(file)) ?? [];
+        return [.. tweaks.Where(t => saved.TryGetValue(t.Id, out var on) && t.IsOn() != on).Select(t => (t, saved[t.Id]))];
+    }
+}
+
+static class Broadcast
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr SendMessageTimeoutW(IntPtr window, uint message, IntPtr wParam, string lParam, uint flags, uint timeout, out IntPtr result);
+
+    [DllImport("shell32.dll")]
+    static extern void SHChangeNotify(int id, uint flags, IntPtr item1, IntPtr item2);
+
+    /// <summary>Ber oppgavelinjen, Utforsker og åpne programmer lese innstillingene på nytt.</summary>
+    public static void SettingsChanged() => Task.Run(() =>
+    {
+        foreach (var area in new[] { "TraySettings", "ImmersiveColorSet", "Policy" })
+            SendMessageTimeoutW(0xFFFF, 0x001A, 0, area, 2, 200, out _); // WM_SETTINGCHANGE til alle vinduer
+        SHChangeNotify(0x08000000, 0, 0, 0); // SHCNE_ASSOCCHANGED
+    });
 }

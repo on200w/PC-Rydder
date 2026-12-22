@@ -3,9 +3,9 @@ using System.Windows.Controls;
 
 namespace PCRydder.Pages;
 
-public record Suggestion(string Title, string Text, string Button = "", PageId? Page = null)
+public record Suggestion(string Title, string Text, string Button = "", PageId? Page = null, Func<Task>? Action = null)
 {
-    public Visibility ButtonVisibility => Page is null ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility ButtonVisibility => Page is null && Action is null ? Visibility.Collapsed : Visibility.Visible;
 }
 
 public partial class OverviewPage : UserControl
@@ -52,10 +52,13 @@ public partial class OverviewPage : UserControl
         finally { loading = false; }
     }
 
-    static List<Suggestion> Suggest(List<DiskInfo> disks, double memory, TimeSpan up, int startup, long junk, long bin)
+    List<Suggestion> Suggest(List<DiskInfo> disks, double memory, TimeSpan up, int startup, long junk, long bin)
     {
         const long GB = 1L << 30;
         var list = new List<Suggestion>();
+        var changed = TweakStore.Default.GetChanged(Tweaks.All);
+        if (changed.Count > 0)
+            list.Add(new($"Innstillinger som er endret siden du valgte dem: {changed.Count}", "Windows-oppdateringer kan sette ting tilbake.", "Se endringer", Action: ReviewChangedAsync));
         foreach (var d in disks.Where(d => d.UsedPercent >= 90))
             list.Add(new($"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Finn filene som tar mest.", "Finn store filer", PageId.BigFiles));
         if (startup > 6)
@@ -64,19 +67,42 @@ public partial class OverviewPage : UserControl
             list.Add(new($"{Cleaner.FormatSize(junk)} med midlertidige filer", "Kan trygt ryddes bort.", "Rydd opp", PageId.Clean));
         if (bin >= GB)
             list.Add(new($"{Cleaner.FormatSize(bin)} i papirkurven", "Se gjennom innholdet før du tømmer den.", "Rydd opp", PageId.Clean));
-        var tweaks = Tweaks.All.Count(t => t.Recommended is { } r && t.Get() != r);
-        if (tweaks > 0)
-            list.Add(new($"Anbefalte innstillinger du ikke bruker: {tweaks}", "Gir mindre reklame og færre forstyrrelser.", "Se innstillinger", PageId.Tweaks));
+        AddRecommended(TweakGroup.Privacy, "personvern", "Gir mindre sporing og reklame.", PageId.Privacy);
+        AddRecommended(TweakGroup.Performance, "optimalisering", "Gir færre oppgaver i bakgrunnen.", PageId.Performance);
+        AddRecommended(TweakGroup.Customize, "tilpasning", "Gjør det lettere å oppdage falske filer.", PageId.Customize);
         if (memory >= 85)
             list.Add(new("Lite ledig minne", "Lukk programmer du ikke bruker. Listen nederst viser hva som bruker mest."));
         if (up.TotalDays >= 7)
             list.Add(new($"PC-en har ikke startet på nytt på {(int)up.TotalDays} dager", "Velg «Start på nytt» i Start-menyen. «Slå av» er ofte ikke en full omstart."));
         if (list.Count == 0) list.Add(new("Alt ser bra ut", "Ingen forslag akkurat nå."));
         return list;
+
+        void AddRecommended(TweakGroup group, string name, string text, PageId page)
+        {
+            var count = Tweaks.Recommended(Tweaks.In(group)).Count;
+            if (count > 0) list.Add(new($"Anbefalte valg for {name} du ikke bruker: {count}", text, "Se innstillinger", page));
+        }
     }
 
-    void SuggestionClick(object sender, RoutedEventArgs e)
+    async Task ReviewChangedAsync()
     {
-        if (((FrameworkElement)sender).DataContext is Suggestion { Page: { } page }) window.GoTo(page);
+        var changed = TweakStore.Default.GetChanged(Tweaks.All);
+        var text = "Dette valgte du i PC-Rydder, men det er endret etterpå:\n\n" +
+            string.Join("\n", changed.Select(c => $"•  {c.Tweak.Name}: du valgte {(c.Wanted ? "på" : "av")}" + (c.Tweak.Usable ? "" : " (krever administrator)")));
+        if (await window.AskAsync("Bruke valgene dine igjen?", text, "Bruk mine valg", "Behold som nå"))
+            await window.ApplyAsync(changed.Where(c => c.Tweak.Usable));
+        else
+        {
+            try { TweakStore.Default.Forget(changed.Select(c => c.Tweak)); }
+            catch (Exception e) when (TweakStore.IsExpected(e)) { await window.TellAsync("Kunne ikke lagre valget", e.Message); }
+        }
+        await RefreshAsync();
+    }
+
+    async void SuggestionClick(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is not Suggestion suggestion) return;
+        if (suggestion.Action is not null) await suggestion.Action();
+        else if (suggestion.Page is { } page) window.GoTo(page);
     }
 }

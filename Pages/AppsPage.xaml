@@ -1,0 +1,36 @@
+<UserControl x:Class="PCRydder.Pages.AppsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,14,14">
+            <Button DockPanel.Dock="Right" Content="Alle programmer" VerticalAlignment="Center" Click="OpenSettings"/>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Apper" Style="{StaticResource Title}" Margin="0,0,0,4"/>
+                <TextBlock Text="Forhåndsinstallerte apper som trygt kan fjernes. De fleste kan installeres igjen fra Microsoft Store." Style="{StaticResource Muted}"/>
+            </StackPanel>
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,14,0">
+            <Button x:Name="RemoveButton" DockPanel.Dock="Right" Content="Fjern valgte" Style="{DynamicResource AccentButtonStyle}" Click="RemoveClick"/>
+            <TextBlock x:Name="Status" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" IsIndeterminate="True" Visibility="Hidden" Margin="0,6,14,0"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ItemsControl x:Name="List" Margin="0,0,14,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Checked}" VerticalAlignment="Center" Click="CheckClick"
+                                          MinWidth="0" Margin="0,0,14,0" AutomationProperties.Name="{Binding App.Name}"/>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding App.Description}" Style="{StaticResource Muted}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

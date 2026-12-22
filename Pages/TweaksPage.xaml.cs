@@ -1,73 +1,106 @@
 using System.ComponentModel;
-using System.Security;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 
 namespace PCRydder.Pages;
 
-public record TweakRow(Tweak Tweak, bool On)
+public class TweakRow(Tweak tweak) : INotifyPropertyChanged
 {
-    public string Badge => Tweak.Recommended switch { true => "Anbefalt: på", false => "Anbefalt: av", null => "Valgfritt" };
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public Tweak Tweak => tweak;
+    public bool On { get; private set; } = tweak.IsOn();
+    public string Badge => tweak.Recommended switch { true => "Anbefalt: på", false => "Anbefalt: av", null => "Valgfritt" };
+    public Visibility AdminVisibility => tweak.Usable ? Visibility.Collapsed : Visibility.Visible;
+
+    public void Refresh()
+    {
+        On = tweak.IsOn();
+        PropertyChanged?.Invoke(this, new(nameof(On)));
+    }
+
+    public bool Matches(string text) =>
+        $"{tweak.Name} {tweak.Description} {tweak.Category}".Contains(text, StringComparison.CurrentCultureIgnoreCase);
 }
 
+public record TweakSection(string Name, List<TweakRow> Rows);
+
+/// <summary>Viser alle innstillingene i en gruppe. Brukes av Optimalisering, Personvern og Tilpasning.</summary>
 public partial class TweaksPage : UserControl
 {
     readonly MainWindow window;
+    readonly List<Tweak> tweaks;
+    readonly List<TweakRow> rows;
+    readonly bool showPower;
     bool updating;
 
-    public TweaksPage(MainWindow window)
+    public TweaksPage(MainWindow window, TweakGroup group, string title, string subtitle)
     {
         this.window = window;
         InitializeComponent();
+        Heading.Text = title;
+        Subtitle.Text = subtitle;
+        tweaks = Tweaks.In(group);
+        rows = [.. tweaks.Select(t => new TweakRow(t))];
+        showPower = group == TweakGroup.Performance && PowerMode.Get() is not null;
         Power.ItemsSource = PowerMode.Modes.Select(m => m.Name).ToList();
-        Reload();
+        ShowRows();
+        Loaded += (_, _) => Reload(); // kan være endret fra en annen side eller i Windows
     }
+
+    void ShowRows()
+    {
+        var text = Filter.Text.Trim();
+        var sections = rows.Where(r => r.Matches(text)).GroupBy(r => r.Tweak.Category)
+            .Select(g => new TweakSection(g.Key, [.. g])).ToList();
+        List.ItemsSource = sections;
+        FilterHint.Visibility = Filter.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        PowerCard.Visibility = showPower && (text == "" || "Strømmodus".Contains(text, StringComparison.CurrentCultureIgnoreCase))
+            ? Visibility.Visible : Visibility.Collapsed;
+        Empty.Visibility = sections.Count == 0 && PowerCard.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void FilterChanged(object sender, TextChangedEventArgs e) => ShowRows();
 
     void Reload()
     {
         updating = true;
-        List.ItemsSource = Tweaks.All.Select(t => new TweakRow(t, t.Get())).ToList();
-        RestoreButton.IsEnabled = File.Exists(Tweaks.BackupFile);
+        rows.ForEach(r => r.Refresh());
+        RestoreButton.IsEnabled = TweakStore.Default.CanRestore(tweaks);
         var mode = PowerMode.Get();
-        PowerCard.Visibility = mode is null ? Visibility.Collapsed : Visibility.Visible;
         Power.SelectedIndex = Array.FindIndex(PowerMode.Modes, m => m.Id == mode);
         updating = false;
-    }
-
-    async Task TryAsync(Action change)
-    {
-        string? error = null;
-        try { change(); }
-        catch (Exception e) when (e is UnauthorizedAccessException or SecurityException or IOException or Win32Exception or JsonException) { error = e.Message; }
-        Reload();
-        if (error is not null) await window.TellAsync("Kunne ikke endre innstillingen", error);
     }
 
     async void ToggleClick(object sender, RoutedEventArgs e)
     {
         var row = (TweakRow)((FrameworkElement)sender).DataContext;
-        await TryAsync(() => Tweaks.Apply(row.Tweak, !row.On));
+        await window.ApplyAsync([(row.Tweak, !row.On)]);
+        Reload();
     }
 
     async void RecommendClick(object sender, RoutedEventArgs e)
     {
-        var changes = Tweaks.All.Where(t => t.Recommended is { } r && t.Get() != r).ToList();
+        var changes = Tweaks.Recommended(tweaks);
+        var locked = tweaks.Count(t => !t.Usable && t.Recommended is { } r && t.IsOn() != r);
+        var note = locked == 0 ? "" : $"\n\nStart appen som administrator for å bruke {locked} til.";
         if (changes.Count == 0)
         {
-            await window.TellAsync("Alt er i orden", "Alle anbefalte innstillinger er allerede i bruk.");
+            await window.TellAsync(locked == 0 ? "Alt er i orden" : "Ingen flere å bruke nå",
+                (locked == 0 ? "Alle anbefalte innstillinger er allerede i bruk." : "Resten av de anbefalte innstillingene krever administrator.") + note);
             return;
         }
-        var text = string.Join("\n", changes.Select(t => $"•  {t.Name}: {(t.Recommended!.Value ? "slås på" : "slås av")}")) +
-            "\n\nDu kan angre med «Tilbakestill».";
-        if (await window.AskAsync("Bruke anbefalte innstillinger?", text, "Bruk"))
-            await TryAsync(() => changes.ForEach(t => Tweaks.Apply(t, t.Recommended!.Value)));
+        if (await window.AskAsync("Bruke anbefalte innstillinger?", MainWindow.Describe(changes) + "\n\nDu kan angre med «Tilbakestill»." + note, "Bruk"))
+        {
+            await window.ApplyAsync(changes);
+            Reload();
+        }
     }
 
     async void RestoreClick(object sender, RoutedEventArgs e)
     {
-        if (await window.AskAsync("Tilbakestille?", "Bryterne settes slik de var før du endret noe i PC-Rydder. Strømmodus påvirkes ikke.", "Tilbakestill"))
-            await TryAsync(Tweaks.Restore);
+        if (!await window.AskAsync("Tilbakestille?", $"Bryterne på denne siden settes slik de var før du endret dem i PC-Rydder.{(showPower ? " Strømmodus påvirkes ikke." : "")}", "Tilbakestill")) return;
+        await window.RestoreAsync(tweaks);
+        Reload();
     }
 
     async void PowerChanged(object sender, SelectionChangedEventArgs e)

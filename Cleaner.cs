@@ -79,6 +79,17 @@ public static class Cleaner
             },
             new()
             {
+                Name = "Grafikkbuffer",
+                Description = "Kan hjelpe ved grafikkfeil. Spill kan laste tregere første gang etterpå",
+                Targets = () =>
+                [
+                    new(Path.Combine(local, "D3DSCache"), TimeSpan.Zero),
+                    new(Path.Combine(local, @"NVIDIA\DXCache"), TimeSpan.Zero),
+                    new(Path.Combine(local, @"AMD\DxCache"), TimeSpan.Zero),
+                ],
+            },
+            new()
+            {
                 Name = "Papirkurv",
                 Description = "Tømmer papirkurven på alle disker. Kan ikke angres",
                 IsRecycleBin = true,
