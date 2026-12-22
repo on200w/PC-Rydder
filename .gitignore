@@ -1,0 +1,11 @@
+# Byggefiler
+bin/
+obj/
+publish/
+
+# Editorer
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

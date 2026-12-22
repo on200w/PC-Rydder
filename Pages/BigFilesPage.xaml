@@ -1,0 +1,25 @@
+<UserControl x:Class="PCRydder.Pages.BigFilesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="0,0,14,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Button x:Name="FindButton" DockPanel.Dock="Right" Content="Velg mappe og søk" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center" Click="FindClick"/>
+            <Button x:Name="ShowButton" DockPanel.Dock="Right" Content="Vis i Utforsker" IsEnabled="False" VerticalAlignment="Center" Margin="0,0,8,0" Click="ShowClick"/>
+            <StackPanel>
+                <TextBlock Text="Store filer" Style="{StaticResource Title}" Margin="0,0,0,4"/>
+                <TextBlock x:Name="Status" Text="Finner de 100 største filene. Programmet sletter ingen av dem." Style="{StaticResource Muted}" Margin="0,0,12,0"/>
+            </StackPanel>
+        </DockPanel>
+        <ProgressBar x:Name="Busy" DockPanel.Dock="Top" IsIndeterminate="True" Visibility="Hidden" Margin="0,0,0,6"/>
+        <ListView x:Name="List" SelectionMode="Single" SelectionChanged="ListChanged" MouseDoubleClick="ShowClick">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Størrelse" Width="95" DisplayMemberBinding="{Binding Size}"/>
+                    <GridViewColumn Header="Fil" Width="240" DisplayMemberBinding="{Binding Name}"/>
+                    <GridViewColumn Header="Sist endret" Width="105" DisplayMemberBinding="{Binding Date}"/>
+                    <GridViewColumn Header="Mappe" Width="320" DisplayMemberBinding="{Binding Folder}"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
+    </DockPanel>
+</UserControl>
