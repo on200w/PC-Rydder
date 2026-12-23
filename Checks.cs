@@ -207,8 +207,11 @@ public static class Checks
     [DllImport("wscapi.dll")]
     static extern int WscGetSecurityProviderHealth(int providers, out int health);
 
-    static Health ReadHealth(int provider) =>
-        WscGetSecurityProviderHealth(provider, out var h) == 0 && h is >= 0 and <= 3 ? (Health)h : Health.Unavailable;
+    static Health ReadHealth(int provider)
+    {
+        try { return WscGetSecurityProviderHealth(provider, out var h) == 0 && h is >= 0 and <= 3 ? (Health)h : Health.Unavailable; }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return Health.Unavailable; } // finnes ikke på Windows Server
+    }
 
     /// <summary>Tilstanden til Microsoft Defender. Age er alderen på virusdefinisjonene i dager. Null betyr at Windows ikke svarte.</summary>
     public record Defender(bool? RealTime, long? Age, bool? Tamper);
