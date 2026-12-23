@@ -17,7 +17,7 @@ public static class Tweaks
     const string WindowsAI = Policies + @"Windows\WindowsAI";
 
     const string Ads = "Reklame og forslag", Telemetry = "Diagnosedata og sporing", Search = "Søk", AI = "Kunstig intelligens",
-        Access = "Appers tilgang", Visual = "Visuelle effekter", Games = "Spill", Background = "Oppstart og bakgrunn", Updates = "Oppdateringer",
+        Access = "Appers tilgang", Visual = "Visuelle effekter", Games = "Spill", Background = "Oppstart og bakgrunn", Updates = "Windows Update",
         Explorer = "Utforsker", Taskbar = "Oppgavelinje og Start", Windows = "Vinduer og tastatur";
 
     static RegValue User(string key, string name, object? on, object? off, bool defaultOn = true) =>
@@ -32,7 +32,7 @@ public static class Tweaks
 
     public static readonly IReadOnlyList<Tweak> All =
     [
-        // ---- Optimalisering ----
+        // ---- Ytelse ----
         new("animations", Performance, Visual, "Animasjoner", "Slå av for at vinduer og menyer skal åpnes med en gang", null)
             { Get = Animations.Get, Set = Animations.Set },
         new("transparency", Performance, Visual, "Gjennomsiktighet", "Slå av for å avlaste grafikken på svakere PC-er", null,
@@ -49,12 +49,6 @@ public static class Tweaks
             Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 1, 0)),
         new("edgebackground", Performance, Background, "Edge i bakgrunnen", "Edge starter på forhånd og fortsetter å kjøre etter at du lukker den", null,
             Machine(Edge, "StartupBoostEnabled", null, 0), Machine(Edge, "BackgroundModeEnabled", null, 0)),
-        new("updatesharing", Performance, Updates, "Del oppdateringer med andre PC-er", "Laster ned fra og sender oppdateringer til andre PC-er. Av: bare fra Microsoft", false,
-            Machine(Policies + @"Windows\DeliveryOptimization", "DODownloadMode", null, 0, alsoOff: 99)),
-        new("earlyupdates", Performance, Updates, "Nye funksjoner så tidlig som mulig", "Får funksjonsoppdateringer før andre. Sikkerhetsoppdateringer kommer uansett", null,
-            Machine(@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "IsContinuousInnovationOptedIn", 1, 0, false)),
-        new("updatedrivers", Performance, Updates, "Drivere fra Windows Update", "La stå på hvis du ikke oppdaterer drivere selv", null,
-            Machine(Policies + @"Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", null, 1)),
 
         // ---- Personvern ----
         new("diagnosticdata", Privacy, Telemetry, "Valgfrie diagnosedata", "Sender detaljert bruk og feil til Microsoft. Av: bare det Windows krever. Insider-programmet trenger at dette er på", false,
@@ -178,6 +172,13 @@ public static class Tweaks
             User(Advanced, "EnableSnapAssistFlyout", 1, 0)),
         new("stickykeys", Customize, Windows, "Snarvei for trege taster", "Spør om trege taster når du trykker Shift fem ganger. Gjelder etter ny pålogging", null,
             User(@"Control Panel\Accessibility\StickyKeys", "Flags", "510", "506")),
+
+        new("updatesharing", Customize, Updates, "Del oppdateringer med andre PC-er", "Laster ned fra og sender oppdateringer til andre PC-er. Av: bare fra Microsoft", false,
+            Machine(Policies + @"Windows\DeliveryOptimization", "DODownloadMode", null, 0, alsoOff: 99)),
+        new("earlyupdates", Customize, Updates, "Nye funksjoner så tidlig som mulig", "Får funksjonsoppdateringer før andre. Sikkerhetsoppdateringer kommer uansett", null,
+            Machine(@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "IsContinuousInnovationOptedIn", 1, 0, false)),
+        new("updatedrivers", Customize, Updates, "Drivere fra Windows Update", "La stå på hvis du ikke oppdaterer drivere selv", null,
+            Machine(Policies + @"Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", null, 1)),
     ];
 
     public static List<Tweak> In(TweakGroup group) => [.. All.Where(t => t.Group == group)];

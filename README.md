@@ -20,15 +20,14 @@
 | **Oversikt** | Se minne, diskplass og hva som bruker mest minne, og få forslag til forbedringer |
 | **Min PC** | Se prosessor, skjermkort, minne, hovedkort, disker og Windows-versjon, og kopiere alt når du trenger hjelp |
 | **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
-| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk |
-| **Rydd opp** | Fjerne midlertidige filer, krasjrapporter, hurtigbuffer og gamle oppdateringsfiler, og tømme papirkurven |
-| **Oppstart** | Slå av og på programmer som starter sammen med PC-en. Drivere, sikkerhetsprogrammer og Windows-deler ligger for seg selv, og du får en advarsel før de slås av |
-| **Optimalisering** | Justere strømmodus, visuelle effekter, spill, bakgrunnskjøring og Windows Update |
-| **Personvern** | Begrense diagnosedata, sporing, reklame, nettsøk, AI-funksjoner og hva apper får tilgang til |
-| **Tilpasning** | Endre Utforsker, oppgavelinjen, Start-menyen, tema og vinduer |
+| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk, starte Utforsker på nytt og åpne nyttige Windows-verktøy |
 | **Oppdateringer** | Se hvilke programmer som har en ny versjon, og velg hvilke du vil oppdatere |
-| **Apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
-| **Verktøy** | Optimalisere disken og åpne nyttige Windows-verktøy |
+| **Oppstart** | Slå av og på programmer som starter sammen med PC-en. Drivere, sikkerhetsprogrammer og Windows-deler ligger for seg selv, og du får en advarsel før de slås av |
+| **Fjern apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
+| **Rydd opp** | Fjerne midlertidige filer, krasjrapporter, hurtigbuffer og gamle oppdateringsfiler, tømme papirkurven og optimalisere disken |
+| **Ytelse** | Justere strømmodus, visuelle effekter, spill og bakgrunnskjøring |
+| **Personvern** | Begrense diagnosedata, sporing, reklame, nettsøk, AI-funksjoner og hva apper får tilgang til |
+| **Tilpasning** | Endre Utforsker, oppgavelinjen, Start-menyen, tema, vinduer og Windows Update |
 | **Sikkerhetskopi** | Lage gjenopprettingspunkt, lagre og bruke profiler, og tilbakestille alle brytere |
 
 De 68 innstillingene er merket med «Anbefalt» eller «Valgfritt», og hver av dem har en kort forklaring. Du kan søke i dem på hver side.
@@ -60,10 +59,6 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 ### Tilpasning
 
 ![Tilpasning-siden med brytere for Utforsker og oppgavelinjen](docs/tilpasning.png)
-
-### Verktøy
-
-![Verktøy-siden med diskoptimalisering og Windows-verktøy](docs/verktoy.png)
 
 </details>
 
@@ -133,7 +128,7 @@ Logg inn med din egen konto når Windows spør. Bruker du en annen konto, endres
 - Midlertidige filer må være eldre enn 3 dager før de fjernes. Filer i bruk hoppes over.
 - Snarveier og koblinger til andre mapper følges ikke.
 - Passord og historikk i nettlesere røres ikke.
-- Apper-siden viser bare kjente apper som trygt kan fjernes. Microsoft Store og Edge er ikke med.
+- Fjern apper viser bare kjente apper som trygt kan fjernes. Microsoft Store og Edge er ikke med.
 - «Bruk anbefalte» viser hva som endres før du bekrefter.
 
 Lag gjerne et gjenopprettingspunkt under Sikkerhetskopi før du endrer mye.
@@ -146,7 +141,7 @@ Appen har verken «RAM-boost» eller registerrens, fordi det sjelden hjelper og 
 Noen valg bruker Windows-policyer, og da viser Windows eller Edge denne teksten. Den forsvinner når du tilbakestiller valget, hvis ingen andre policyer er i bruk.
 
 **Hvorfor skjedde det ingenting da jeg endret en bryter?**
-Noen valg virker først når du starter Utforsker på nytt (under Verktøy), logger på igjen eller starter PC-en på nytt.
+Noen valg virker først når du starter Utforsker på nytt (øverst under Tilpasning), logger på igjen eller starter PC-en på nytt.
 
 **Hvor lagres sikkerhetskopien, helsesjekkene og loggene?**
 I `%LOCALAPPDATA%\PC-Vaktmester`. Sletter du mappen, kan ikke appen lenger tilbakestille valgene dine.

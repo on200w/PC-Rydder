@@ -24,13 +24,13 @@ public class TweakRow(Tweak tweak) : INotifyPropertyChanged
 
 public record TweakSection(string Name, List<TweakRow> Rows);
 
-/// <summary>Viser alle innstillingene i en gruppe. Brukes av Optimalisering, Personvern og Tilpasning.</summary>
+/// <summary>Viser alle innstillingene i en gruppe. Brukes av Ytelse, Personvern og Tilpasning.</summary>
 public partial class TweaksPage : UserControl
 {
     readonly MainWindow window;
     readonly List<Tweak> tweaks;
     readonly List<TweakRow> rows;
-    readonly bool showPower;
+    readonly bool showPower, showExplorer;
     bool updating;
 
     public TweaksPage(MainWindow window, TweakGroup group, string title, string subtitle)
@@ -42,6 +42,7 @@ public partial class TweaksPage : UserControl
         tweaks = Tweaks.In(group);
         rows = [.. tweaks.Select(t => new TweakRow(t))];
         showPower = group == TweakGroup.Performance && PowerMode.Get() is not null;
+        showExplorer = group == TweakGroup.Customize;
         Power.ItemsSource = PowerMode.Modes.Select(m => m.Name).ToList();
         ShowRows();
         Loaded += (_, _) => Reload(); // kan være endret fra en annen side eller i Windows
@@ -56,6 +57,7 @@ public partial class TweaksPage : UserControl
         FilterHint.Visibility = Filter.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         PowerCard.Visibility = showPower && (text == "" || "Strømmodus".Contains(text, StringComparison.CurrentCultureIgnoreCase))
             ? Visibility.Visible : Visibility.Collapsed;
+        ExplorerCard.Visibility = showExplorer && text == "" ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = sections.Count == 0 && PowerCard.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
 

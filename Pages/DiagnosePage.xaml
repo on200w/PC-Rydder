@@ -4,8 +4,8 @@
     <UserControl.Resources>
         <Style x:Key="SeverityIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
-            <Setter Property="FontSize" Value="20"/>
-            <Setter Property="Margin" Value="2,0,16,0"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
             <Style.Triggers>
@@ -67,8 +67,10 @@
                         <DataTemplate>
                             <Border Style="{StaticResource Card}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Style="{StaticResource SeverityIcon}"
-                                               ToolTip="{Binding SeverityName}" AutomationProperties.Name="{Binding SeverityName}"/>
+                                    <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Margin="0,0,14,0" VerticalAlignment="Center"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}" ToolTip="{Binding SeverityName}">
+                                        <TextBlock Text="{Binding Icon}" Style="{StaticResource SeverityIcon}" AutomationProperties.Name="{Binding SeverityName}"/>
+                                    </Border>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ToggleButton x:Name="Toggle" Content="Detaljer" Visibility="{Binding DetailsVisibility}"
                                                       AutomationProperties.Name="{Binding DetailsName}"/>

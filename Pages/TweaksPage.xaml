@@ -1,6 +1,7 @@
 <UserControl x:Class="PCRydder.Pages.TweaksPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PCRydder.Pages">
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,14,14">
             <Button DockPanel.Dock="Right" Content="Bruk anbefalte" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center" Click="RecommendClick"/>
@@ -27,6 +28,7 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <local:ToolList x:Name="ExplorerCard" Page="Customize" Margin="0,8,0,0"/>
                 <TextBlock x:Name="Empty" Text="Ingen treff" Style="{StaticResource Muted}" Margin="2,18" Visibility="Collapsed"/>
                 <ItemsControl x:Name="List" Focusable="False">
                     <ItemsControl.ItemTemplate>

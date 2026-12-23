@@ -3,15 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,14,14">
-            <Button x:Name="SearchButton" DockPanel.Dock="Right" Content="Søk på nytt" VerticalAlignment="Center" Click="SearchClick"/>
+            <Button DockPanel.Dock="Right" Content="Windows Update" VerticalAlignment="Center" Click="WindowsUpdateClick"/>
+            <Button DockPanel.Dock="Right" Content="Microsoft Store" VerticalAlignment="Center" Margin="0,0,8,0" Click="StoreClick"/>
             <StackPanel Margin="0,0,12,0">
                 <TextBlock Text="Oppdateringer" Style="{StaticResource Title}" Margin="0,0,0,4"/>
-                <TextBlock Text="Programmer som har en ny versjon. Velg hvilke du vil oppdatere. Apper fra Microsoft Store oppdateres der." Style="{StaticResource Muted}"/>
+                <TextBlock Text="Velg hvilke programmer som skal få ny versjon. Ingenting starter før du bekrefter." Style="{StaticResource Muted}"/>
             </StackPanel>
         </DockPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,14,0">
             <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Oppdater valgte" Style="{DynamicResource AccentButtonStyle}" Click="UpdateClick"/>
             <Button x:Name="AllButton" DockPanel.Dock="Right" Content="Velg alle" Margin="0,0,8,0" Click="AllClick"/>
+            <Button x:Name="SearchButton" DockPanel.Dock="Right" Content="Søk på nytt" Margin="0,0,8,0" Click="SearchClick"/>
             <TextBlock x:Name="Status" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
         </DockPanel>
         <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" IsIndeterminate="True" Visibility="Hidden" Margin="0,6,14,0"/>

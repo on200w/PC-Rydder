@@ -120,4 +120,7 @@ public partial class ProgramsPage : UserControl
         await window.TellAsync(chosen.Count == 1 ? (done == 1 ? "Programmet er oppdatert" : "Programmet ble ikke oppdatert") : $"{done} av {chosen.Count} programmer ble oppdatert",
             parts.Count > 0 ? string.Join("\n\n", parts) : "Åpne programmene på nytt for å bruke den nye versjonen.");
     }
+
+    void WindowsUpdateClick(object sender, RoutedEventArgs e) => Shell.Start("ms-settings:windowsupdate");
+    void StoreClick(object sender, RoutedEventArgs e) => Shell.Start("ms-windows-store://downloadsandupdates");
 }

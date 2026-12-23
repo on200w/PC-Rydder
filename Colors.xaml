@@ -44,6 +44,7 @@
 
     <!-- Bakgrunn -->
     <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#001819"/>
+    <SolidColorBrush x:Key="NavigationBackgroundBrush" Color="#001F21"/>
     <SolidColorBrush x:Key="WindowBackground" Color="#001819"/>
     <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#001819"/>
     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#002E32"/>

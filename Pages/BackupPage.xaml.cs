@@ -31,7 +31,7 @@ public partial class BackupPage : UserControl
         {
             RestorePointResult.Created => window.TellAsync("Gjenopprettingspunktet er laget", "Du finner det i Windows under Systemgjenoppretting."),
             RestorePointResult.TooRecent => window.TellAsync("Ikke laget nå", "Windows lager normalt bare ett punkt per døgn, og det finnes trolig et fra det siste døgnet."),
-            _ => window.TellAsync("Kunne ikke lage gjenopprettingspunkt", error + "\n\nSjekk at systembeskyttelse er slått på: Verktøy > Systemgjenoppretting."),
+            _ => window.TellAsync("Kunne ikke lage gjenopprettingspunkt", error + "\n\nSjekk at systembeskyttelse er slått på. Åpne Systemgjenoppretting på denne siden."),
         });
     }
 
@@ -68,7 +68,7 @@ public partial class BackupPage : UserControl
 
     async void RestoreClick(object sender, RoutedEventArgs e)
     {
-        if (await window.AskAsync("Tilbakestille alle brytere?", "Alt under Optimalisering, Personvern og Tilpasning settes slik det var før du endret det i PC-Vaktmester. Strømmodus påvirkes ikke.", "Tilbakestill"))
+        if (await window.AskAsync("Tilbakestille alle brytere?", "Alt under Ytelse, Personvern og Tilpasning settes slik det var før du endret det i PC-Vaktmester. Strømmodus påvirkes ikke.", "Tilbakestill"))
             await window.RestoreAsync(Tweaks.All);
         Reload();
     }

@@ -6,6 +6,7 @@ namespace PCRydder;
 public record DiskInfo(string Name, long Total, long Free)
 {
     public double UsedPercent => Total == 0 ? 0 : 100.0 * (Total - Free) / Total;
+    public bool NearlyFull => UsedPercent >= 90;
     public string Text => $"{Cleaner.FormatSize(Free)} ledig av {Cleaner.FormatSize(Total)}";
 }
 

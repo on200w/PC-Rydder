@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace PCRydder.Pages;
 
-public record Suggestion(string Title, string Text, string Button = "", PageId? Page = null, Func<Task>? Action = null)
+public record Suggestion(string Icon, string Title, string Text, string Button = "", PageId? Page = null, Func<Task>? Action = null)
 {
     public Visibility ButtonVisibility => Page is null && Action is null ? Visibility.Collapsed : Visibility.Visible;
 }
@@ -47,7 +47,10 @@ public partial class OverviewPage : UserControl
             TopMemory.ItemsSource = top;
             CleanValue.Text = Cleaner.FormatSize(junk);
             CleanText.Text = $"I tillegg {Cleaner.FormatSize(bin)} i papirkurven";
-            Suggestions.ItemsSource = Suggest(disks, percent, up, startup, junk, bin);
+            var suggestions = Suggest(disks, percent, up, startup, junk, bin);
+            Suggestions.ItemsSource = suggestions;
+            var count = suggestions.Count(s => s.ButtonVisibility == Visibility.Visible);
+            Summary.Text = count switch { 0 => "Ingenting du trenger å gjøre nå.", 1 => "Ett forslag til hva du kan gjøre.", _ => $"{count} forslag til hva du kan gjøre." };
         }
         finally { loading = false; }
     }
@@ -58,34 +61,34 @@ public partial class OverviewPage : UserControl
         var list = new List<Suggestion>();
         var changed = TweakStore.Default.GetChanged(Tweaks.All);
         if (changed.Count > 0)
-            list.Add(new($"Innstillinger som er endret siden du valgte dem: {changed.Count}", "Windows-oppdateringer kan sette ting tilbake.", "Se endringer", Action: ReviewChangedAsync));
+            list.Add(new("\uE7BA", $"Innstillinger som er endret siden du valgte dem: {changed.Count}", "Windows-oppdateringer kan sette ting tilbake.", "Se endringer", Action: ReviewChangedAsync));
         var scan = ScanHistory.Default.Load().FirstOrDefault();
         if (scan is null || scan.Time < DateTime.Now.AddDays(-30))
-            list.Add(new("Ta en helsesjekk", "Finner krasj, feil på disker og problemer med oppdateringer og nettverk. Tar under et minutt.", "Åpne diagnose", PageId.Diagnose));
+            list.Add(new("\uE9D9", "Ta en helsesjekk", "Finner krasj, feil på disker og problemer med oppdateringer og nettverk. Tar under et minutt.", "Åpne diagnose", PageId.Diagnose));
         else if (scan.Critical + scan.Warnings > 0)
-            list.Add(new($"Siste helsesjekk: {scan.Summary}", "Se hva som ble funnet, og hva du kan gjøre.", "Se funn", PageId.Diagnose));
-        foreach (var d in disks.Where(d => d.UsedPercent >= 90))
-            list.Add(new($"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Se hva som tar mest.", "Se lagring", Action: OpenStorage));
+            list.Add(new("\uE9D9", $"Siste helsesjekk: {scan.Summary}", "Se hva som ble funnet, og hva du kan gjøre.", "Se funn", PageId.Diagnose));
+        foreach (var d in disks.Where(d => d.NearlyFull))
+            list.Add(new("\uEDA2", $"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Se hva som tar mest.", "Se lagring", Action: OpenStorage));
         if (startup > 6)
-            list.Add(new($"{startup} programmer du kan slå av, starter sammen med PC-en", "Slå av dem du ikke trenger med en gang. Det gir ofte størst effekt.", "Se oppstart", PageId.Startup));
+            list.Add(new("\uE7E8", $"{startup} programmer du kan slå av, starter sammen med PC-en", "Slå av dem du ikke trenger med en gang. Det gir ofte størst effekt.", "Se oppstart", PageId.Startup));
         if (junk >= GB / 2)
-            list.Add(new($"{Cleaner.FormatSize(junk)} med midlertidige filer", "Kan trygt ryddes bort.", "Rydd opp", PageId.Clean));
+            list.Add(new("\uEA99", $"{Cleaner.FormatSize(junk)} med midlertidige filer", "Kan trygt ryddes bort.", "Rydd opp", PageId.Clean));
         if (bin >= GB)
-            list.Add(new($"{Cleaner.FormatSize(bin)} i papirkurven", "Se gjennom innholdet før du tømmer den.", "Rydd opp", PageId.Clean));
-        AddRecommended(TweakGroup.Privacy, "personvern", "Gir mindre sporing og reklame.", PageId.Privacy);
-        AddRecommended(TweakGroup.Performance, "optimalisering", "Gir færre oppgaver i bakgrunnen.", PageId.Performance);
-        AddRecommended(TweakGroup.Customize, "tilpasning", "Gjør det lettere å oppdage falske filer.", PageId.Customize);
+            list.Add(new("\uE74D", $"{Cleaner.FormatSize(bin)} i papirkurven", "Se gjennom innholdet før du tømmer den.", "Rydd opp", PageId.Clean));
+        AddRecommended(TweakGroup.Privacy, "\uE72E", "personvern", "Gir mindre sporing og reklame.", PageId.Privacy);
+        AddRecommended(TweakGroup.Performance, "\uEC4A", "ytelse", "Gir bedre flyt i spill.", PageId.Performance);
+        AddRecommended(TweakGroup.Customize, "\uE771", "tilpasning", "Gjør det lettere å oppdage falske filer, og stopper deling av oppdateringer.", PageId.Customize);
         if (memory >= 85)
-            list.Add(new("Lite ledig minne", "Lukk programmer du ikke bruker. Listen nederst viser hva som bruker mest."));
+            list.Add(new("\uE950", "Lite ledig minne", "Lukk programmer du ikke bruker. Listen nederst viser hva som bruker mest."));
         if (up.TotalDays >= 7)
-            list.Add(new($"PC-en har ikke startet på nytt på {(int)up.TotalDays} dager", "Velg «Start på nytt» i Start-menyen. «Slå av» er ofte ikke en full omstart."));
-        if (list.Count == 0) list.Add(new("Alt ser bra ut", "Ingen forslag akkurat nå."));
+            list.Add(new("\uE823", $"PC-en har ikke startet på nytt på {(int)up.TotalDays} dager", "Velg «Start på nytt» i Start-menyen. «Slå av» er ofte ikke en full omstart."));
+        if (list.Count == 0) list.Add(new("\uE73E", "Alt ser bra ut", "Ingen forslag akkurat nå."));
         return list;
 
-        void AddRecommended(TweakGroup group, string name, string text, PageId page)
+        void AddRecommended(TweakGroup group, string icon, string name, string text, PageId page)
         {
             var count = Tweaks.Recommended(Tweaks.In(group)).Count;
-            if (count > 0) list.Add(new($"Anbefalte valg for {name} du ikke bruker: {count}", text, "Se innstillinger", page));
+            if (count > 0) list.Add(new(icon, $"Anbefalte valg for {name} du ikke bruker: {count}", text, "Se innstillinger", page));
         }
     }
 

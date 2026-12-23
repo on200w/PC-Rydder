@@ -1,34 +1,41 @@
 <UserControl x:Class="PCRydder.Pages.BackupPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PCRydder.Pages">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Sikkerhetskopi" Style="{StaticResource Title}" Margin="0,0,0,4"/>
         <TextBlock DockPanel.Dock="Top" Text="Angre endringer, eller ta med innstillingene dine til en annen PC." Style="{StaticResource Muted}" Margin="0,0,0,14"/>
         <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" IsIndeterminate="True" Visibility="Hidden" Margin="0,6,14,0"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel x:Name="Cards" Margin="0,0,14,0">
+                <TextBlock Text="Hele Windows" Style="{StaticResource Heading}" Margin="2,0,0,8"/>
                 <Border Style="{StaticResource Card}">
                     <DockPanel>
-                        <Button x:Name="PointButton" DockPanel.Dock="Right" Content="Lag punkt" MinWidth="110" VerticalAlignment="Center" Click="PointClick"/>
-                        <StackPanel Margin="0,0,12,0">
+                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="&#xE81C;"/>
+                        <Button x:Name="PointButton" DockPanel.Dock="Right" Content="Lag punkt" MinWidth="80" VerticalAlignment="Center" Click="PointClick"/>
+                        <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="Gjenopprettingspunkt" FontWeight="SemiBold"/>
                             <TextBlock x:Name="PointText" Text="Lar deg gå tilbake hvis noe går galt. Lurt før du gjør mange endringer." Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <local:ToolList Page="Backup"/>
+                <TextBlock Text="Innstillingene dine i PC-Vaktmester" Style="{StaticResource Heading}"/>
                 <Border Style="{StaticResource Card}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Lagre" MinWidth="110" VerticalAlignment="Center" Click="ExportClick" AutomationProperties.Name="Lagre profil"/>
-                        <StackPanel Margin="0,0,12,0">
+                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="&#xE74E;"/>
+                        <Button DockPanel.Dock="Right" Content="Lagre" MinWidth="80" VerticalAlignment="Center" Click="ExportClick" AutomationProperties.Name="Lagre profil"/>
+                        <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="Lagre profil" FontWeight="SemiBold"/>
-                            <TextBlock Text="Lagrer alle bryterne under Optimalisering, Personvern og Tilpasning i en fil." Style="{StaticResource Muted}"/>
+                            <TextBlock Text="Lagrer alle bryterne under Ytelse, Personvern og Tilpasning i en fil." Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Åpne" MinWidth="110" VerticalAlignment="Center" Click="ImportClick" AutomationProperties.Name="Bruk profil"/>
-                        <StackPanel Margin="0,0,12,0">
+                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="&#xE8E5;"/>
+                        <Button DockPanel.Dock="Right" Content="Åpne" MinWidth="80" VerticalAlignment="Center" Click="ImportClick" AutomationProperties.Name="Bruk profil"/>
+                        <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="Bruk profil" FontWeight="SemiBold"/>
                             <TextBlock Text="Åpner en lagret profil. Du ser hva som endres før du bekrefter." Style="{StaticResource Muted}"/>
                         </StackPanel>
@@ -36,8 +43,9 @@
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <DockPanel>
-                        <Button x:Name="RestoreButton" DockPanel.Dock="Right" Content="Tilbakestill" MinWidth="110" VerticalAlignment="Center" Click="RestoreClick"/>
-                        <StackPanel Margin="0,0,12,0">
+                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="&#xE7A7;"/>
+                        <Button x:Name="RestoreButton" DockPanel.Dock="Right" Content="Tilbakestill" MinWidth="80" VerticalAlignment="Center" Click="RestoreClick"/>
+                        <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="Tilbakestill alle brytere" FontWeight="SemiBold"/>
                             <TextBlock Text="Setter alt slik det var før du endret det i PC-Vaktmester. Slettede filer, fjernede apper, oppstart og strømmodus påvirkes ikke." Style="{StaticResource Muted}"/>
                         </StackPanel>

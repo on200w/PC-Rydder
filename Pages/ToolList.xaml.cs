@@ -11,35 +11,41 @@ public record Tool(string Icon, string Name, string Description, string? Command
     public string Arguments => $"/k \"{Commands} & echo. & echo Ferdig. Du kan lukke vinduet.\"";
 }
 
-public partial class ToolsPage : UserControl
+/// <summary>Verktøy som følger med Windows, vist på siden de hører til.</summary>
+public partial class ToolList : UserControl
 {
-    readonly MainWindow window;
 
-    public static readonly Tool[] All =
-    [
-        new("\uEDA2", "Optimaliser systemdisken", "TRIM for SSD eller defragmentering for harddisk. Windows velger riktig metode.", Commands: "defrag %SystemDrive% /O /U"),
-        new("\uEA99", "Rydd gamle Windows-komponenter", "Fjerner erstattede versjoner av systemfiler etter oppdateringer. Kan ta lang tid.", Commands: "dism /Online /Cleanup-Image /StartComponentCleanup"),
-        new("\uE72C", "Start Utforsker på nytt", "Hjelper når oppgavelinjen henger, eller etter endringer under Tilpasning.", RestartExplorer: true),
-        new("\uE9D2", "Pålitelighetslogg", "Se når programmer og Windows har krasjet, dag for dag.", Open: "perfmon.exe", OpenArguments: "/rel"),
-        new("\uE950", "Minnetest", "Sjekker om minnet (RAM) har feil. PC-en må starte på nytt.", Open: "mdsched.exe"),
-        new("\uE772", "Enhetsbehandling", "Finn maskinvare med manglende eller defekte drivere.", Open: "devmgmt.msc"),
-        new("\uE74D", "Avinstaller programmer", "Fjern programmer du ikke bruker lenger.", Open: "ms-settings:appsfeatures"),
-        new("\uE8B7", "Lagringssensor", "La Windows rydde automatisk fremover.", Open: "ms-settings:storagepolicies"),
-        new("\uE895", "Windows Update", "Se etter oppdateringer og nye drivere.", Open: "ms-settings:windowsupdate"),
-        new("\uE9D9", "Oppgavebehandling", "Se hva som bruker prosessor, minne og disk akkurat nå.", Open: "taskmgr.exe"),
-        new("\uE777", "Systemgjenoppretting", "Lag et gjenopprettingspunkt før større endringer.", Open: "SystemPropertiesProtection.exe"),
-    ];
+    static readonly Tool Explorer = new("\uE72C", "Start Utforsker på nytt", "Hjelper når oppgavelinjen henger, eller når en endring ikke vises med en gang.", RestartExplorer: true);
 
-    public ToolsPage(MainWindow window)
+    static readonly Dictionary<PageId, Tool[]> All = new()
     {
-        this.window = window;
-        InitializeComponent();
-        List.ItemsSource = All;
-    }
+        [PageId.Repair] =
+        [
+            Explorer,
+            new("\uE9D9", "Oppgavebehandling", "Se hva som bruker prosessor, minne og disk akkurat nå.", Open: "taskmgr.exe"),
+            new("\uE772", "Enhetsbehandling", "Finn maskinvare med manglende eller defekte drivere.", Open: "devmgmt.msc"),
+            new("\uE9D2", "Pålitelighetslogg", "Se når programmer og Windows har krasjet, dag for dag.", Open: "perfmon.exe", OpenArguments: "/rel"),
+            new("\uE950", "Minnetest", "Sjekker om minnet (RAM) har feil. PC-en må starte på nytt.", Open: "mdsched.exe"),
+        ],
+        [PageId.Clean] =
+        [
+            new("\uEA99", "Rydd gamle Windows-komponenter", "Fjerner erstattede versjoner av systemfiler etter oppdateringer. Kan ta lang tid.", Commands: "dism /Online /Cleanup-Image /StartComponentCleanup"),
+            new("\uEDA2", "Optimaliser systemdisken", "TRIM for SSD eller defragmentering for harddisk. Windows velger riktig metode.", Commands: "defrag %SystemDrive% /O /U"),
+            new("\uE8B7", "Lagringssensor", "La Windows rydde automatisk fremover.", Open: "ms-settings:storagepolicies"),
+        ],
+        [PageId.Customize] = [Explorer],
+        [PageId.Backup] = [new("\uE777", "Systemgjenoppretting", "Gå tilbake til et punkt, eller slå på systembeskyttelse.", Open: "SystemPropertiesProtection.exe")],
+    };
+
+    public ToolList() => InitializeComponent();
+
+    /// <summary>Siden verktøyene hører til.</summary>
+    public PageId Page { set => List.ItemsSource = All[value]; }
 
     async void RunClick(object sender, RoutedEventArgs e)
     {
         var tool = (Tool)((FrameworkElement)sender).DataContext;
+        var window = (MainWindow)Window.GetWindow(this);
         if (tool.Open is not null) { Shell.Start(tool.Open, tool.OpenArguments); return; }
         if (tool.RestartExplorer)
         {

@@ -16,7 +16,7 @@
                     <DataTemplate>
                         <Border Style="{StaticResource Card}">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="20" Width="22" VerticalAlignment="Center" Margin="2,0,16,0"/>
+                                <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="{Binding Icon}"/>
                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Kind}" Style="{StaticResource Muted}" Width="110" VerticalAlignment="Center"/>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>

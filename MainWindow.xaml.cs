@@ -4,15 +4,16 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media;
 using PCRydder.Pages;
 
 namespace PCRydder;
 
-public enum PageId { Overview, MyPc, Diagnose, Repair, Clean, Startup, Performance, Privacy, Customize, Programs, Apps, Tools, Backup }
+public enum PageId { Overview, MyPc, Diagnose, Repair, Programs, Startup, Apps, Clean, Performance, Privacy, Customize, Backup }
 
-public record NavEntry(PageId Id, string Icon, string Title, Func<UserControl> Create);
+public record NavEntry(string Group, PageId Id, string Icon, string Title, Func<UserControl> Create);
 
 public partial class MainWindow : Window
 {
@@ -27,29 +28,32 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height); // små skjermer
         AdminButton.Visibility = IsAdmin ? Visibility.Collapsed : Visibility.Visible;
         AdminText.Visibility = IsAdmin ? Visibility.Visible : Visibility.Collapsed;
         VersionText.Text = $"Versjon {Updater.Current}";
         Loaded += async (_, _) => await CheckForUpdateAsync();
-        Nav.ItemsSource = new NavEntry[]
+        const string Fix = "Feilsøking", Software = "Programmer", System = "Windows";
+        var entries = new ListCollectionView(new NavEntry[]
         {
-            new(PageId.Overview, "\uE80F", "Oversikt", () => new OverviewPage(this)),
-            new(PageId.MyPc, "\uE977", "Min PC", () => new MyPcPage()),
-            new(PageId.Diagnose, "\uE9D9", "Diagnose", () => new DiagnosePage(this)),
-            new(PageId.Repair, "\uE90F", "Reparasjon", () => new RepairPage(this)),
-            new(PageId.Clean, "\uEA99", "Rydd opp", () => new CleanPage(this)),
-            new(PageId.Startup, "\uE7E8", "Oppstart", () => new StartupPage(this)),
-            new(PageId.Performance, "\uEC4A", "Optimalisering", () => new TweaksPage(this, TweakGroup.Performance,
-                "Optimalisering", "Alle valg kan angres. Noen virker først etter ny pålogging.")),
-            new(PageId.Privacy, "\uE72E", "Personvern", () => new TweaksPage(this, TweakGroup.Privacy,
+            new("", PageId.Overview, "\uE80F", "Oversikt", () => new OverviewPage(this)),
+            new("", PageId.MyPc, "\uE977", "Min PC", () => new MyPcPage()),
+            new(Fix, PageId.Diagnose, "\uE9D9", "Diagnose", () => new DiagnosePage(this)),
+            new(Fix, PageId.Repair, "\uE90F", "Reparasjon", () => new RepairPage(this)),
+            new(Software, PageId.Programs, "\uE896", "Oppdateringer", () => new ProgramsPage(this)),
+            new(Software, PageId.Startup, "\uE7E8", "Oppstart", () => new StartupPage(this)),
+            new(Software, PageId.Apps, "\uE74D", "Fjern apper", () => new AppsPage(this)),
+            new(System, PageId.Clean, "\uEA99", "Rydd opp", () => new CleanPage(this)),
+            new(System, PageId.Performance, "\uEC4A", "Ytelse", () => new TweaksPage(this, TweakGroup.Performance,
+                "Ytelse", "Strøm, effekter, spill og bakgrunnskjøring. Alle brytere kan settes tilbake.")),
+            new(System, PageId.Privacy, "\uE72E", "Personvern", () => new TweaksPage(this, TweakGroup.Privacy,
                 "Personvern", "Bestem hva Windows samler inn og viser deg. Alle brytere kan settes tilbake.")),
-            new(PageId.Customize, "\uE771", "Tilpasning", () => new TweaksPage(this, TweakGroup.Customize,
-                "Tilpasning", "Virker ikke endringen med en gang? Start Utforsker på nytt under Verktøy.")),
-            new(PageId.Programs, "\uE896", "Oppdateringer", () => new ProgramsPage(this)),
-            new(PageId.Apps, "\uE71D", "Apper", () => new AppsPage(this)),
-            new(PageId.Tools, "\uEC7A", "Verktøy", () => new ToolsPage(this)),
-            new(PageId.Backup, "\uE777", "Sikkerhetskopi", () => new BackupPage(this)),
-        };
+            new(System, PageId.Customize, "\uE771", "Tilpasning", () => new TweaksPage(this, TweakGroup.Customize,
+                "Tilpasning", "Utseende, Utforsker og Windows Update. Alle brytere kan settes tilbake.")),
+            new(System, PageId.Backup, "\uE777", "Sikkerhetskopi", () => new BackupPage(this)),
+        });
+        entries.GroupDescriptions.Add(new PropertyGroupDescription(nameof(NavEntry.Group)));
+        Nav.ItemsSource = entries;
         Nav.SelectedIndex = 0;
         // Omstart som administrator åpner siden brukeren kom fra
         if (Environment.GetCommandLineArgs() is [_, var start, ..] && Enum.TryParse<PageId>(start, out var page) && Enum.IsDefined(page)) GoTo(page);

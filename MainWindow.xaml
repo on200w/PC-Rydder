@@ -1,7 +1,7 @@
 <Window x:Class="PCRydder.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PC-Vaktmester" Icon="app.ico" Width="1080" Height="720" MinWidth="820" MinHeight="520"
+        Title="PC-Vaktmester" Icon="app.ico" Width="1080" Height="780" MinWidth="820" MinHeight="520"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource ApplicationBackgroundBrush}">
     <Grid>
         <Grid x:Name="Main">
@@ -9,8 +9,9 @@
                 <ColumnDefinition Width="220"/>
                 <ColumnDefinition/>
             </Grid.ColumnDefinitions>
-            <DockPanel Margin="12,16">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,20">
+            <Border Background="{DynamicResource NavigationBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,1,0"/>
+            <DockPanel Margin="12,14">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,14">
                     <Image Source="{StaticResource Logo}" Width="36" Height="36"/>
                     <TextBlock Text="PC-Vaktmester" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0"/>
                 </StackPanel>
@@ -22,7 +23,23 @@
                     <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
                 </StackPanel>
                 <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" Padding="0"
-                         ItemContainerStyle="{StaticResource NavItem}" SelectionChanged="NavChanged">
+                         ItemContainerStyle="{StaticResource NavItem}" SelectionChanged="NavChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="Header" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Margin="14,12,0,4"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Name}" Value="">
+                                            <Setter TargetName="Header" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
@@ -33,7 +50,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
-            <ContentControl x:Name="Host" Grid.Column="1" Margin="16,18,10,18" Focusable="False"/>
+            <ContentControl x:Name="Host" Grid.Column="1" Margin="24,20,10,18" MaxWidth="1100" Focusable="False"/>
         </Grid>
 
         <!-- Dialog inne i vinduet -->

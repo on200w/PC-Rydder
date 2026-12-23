@@ -1,6 +1,7 @@
 <UserControl x:Class="PCRydder.Pages.CleanPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PCRydder.Pages">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Rydd opp" Style="{StaticResource Title}" Margin="0,0,0,4"/>
         <TextBlock DockPanel.Dock="Top" Text="Velg hva du vil fjerne. Ingenting slettes før du bekrefter." Style="{StaticResource Muted}" Margin="0,0,0,14"/>
@@ -11,7 +12,8 @@
         </DockPanel>
         <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" IsIndeterminate="True" Visibility="Hidden" Margin="0,6,14,0"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <ItemsControl x:Name="List" Margin="0,0,14,0" Focusable="False">
+            <StackPanel Margin="0,0,14,0">
+            <ItemsControl x:Name="List" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource Card}">
@@ -28,6 +30,9 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <TextBlock Text="Mer for disken" Style="{StaticResource Heading}"/>
+            <local:ToolList Page="Clean"/>
+            </StackPanel>
         </ScrollViewer>
     </DockPanel>
 </UserControl>
