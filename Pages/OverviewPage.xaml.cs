@@ -39,7 +39,7 @@ public partial class OverviewPage : UserControl
             var (disks, top, startup, junk, bin) = await Task.Run(() =>
             {
                 var usable = Cleaner.GetCategories().Where(c => MainWindow.IsAdmin || !c.NeedsAdmin).ToList();
-                return (SystemInfo.GetDisks(), SystemInfo.GetTopMemory(6), Startup.GetEntries().Count(e => e.Enabled),
+                return (SystemInfo.GetDisks(), SystemInfo.GetTopMemory(6), Startup.GetEntries().Count(e => e.Enabled && !e.IsImportant),
                     usable.Where(c => c.OnByDefault).Sum(c => Cleaner.Analyze(c).Bytes),
                     usable.Where(c => c.IsRecycleBin).Sum(c => Cleaner.Analyze(c).Bytes));
             });
@@ -67,7 +67,7 @@ public partial class OverviewPage : UserControl
         foreach (var d in disks.Where(d => d.UsedPercent >= 90))
             list.Add(new($"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Se hva som tar mest.", "Se lagring", Action: OpenStorage));
         if (startup > 6)
-            list.Add(new($"{startup} programmer starter sammen med PC-en", "Slå av dem du ikke trenger med en gang. Det gir ofte størst effekt.", "Se oppstart", PageId.Startup));
+            list.Add(new($"{startup} programmer du kan slå av, starter sammen med PC-en", "Slå av dem du ikke trenger med en gang. Det gir ofte størst effekt.", "Se oppstart", PageId.Startup));
         if (junk >= GB / 2)
             list.Add(new($"{Cleaner.FormatSize(junk)} med midlertidige filer", "Kan trygt ryddes bort.", "Rydd opp", PageId.Clean));
         if (bin >= GB)

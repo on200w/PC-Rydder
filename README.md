@@ -22,7 +22,7 @@
 | **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
 | **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk |
 | **Rydd opp** | Fjerne midlertidige filer, krasjrapporter, hurtigbuffer og gamle oppdateringsfiler, og tømme papirkurven |
-| **Oppstart** | Slå av og på programmer som starter sammen med PC-en |
+| **Oppstart** | Slå av og på programmer som starter sammen med PC-en. Drivere, sikkerhetsprogrammer og Windows-deler ligger for seg selv, og du får en advarsel før de slås av |
 | **Optimalisering** | Justere strømmodus, visuelle effekter, spill, bakgrunnskjøring og Windows Update |
 | **Personvern** | Begrense diagnosedata, sporing, reklame, nettsøk, AI-funksjoner og hva apper får tilgang til |
 | **Tilpasning** | Endre Utforsker, oppgavelinjen, Start-menyen, tema og vinduer |
