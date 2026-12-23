@@ -18,7 +18,7 @@ public partial class RepairPage : UserControl
 
     public async Task StartAsync(Repair repair)
     {
-        if (Repairs.Running is { } other) { await window.TellAsync("Vent litt", $"«{other.Name}» er ikke ferdig ennå."); return; }
+        if (MainWindow.Running is { } other) { await window.TellAsync("Vent litt", $"«{other}» er ikke ferdig ennå."); return; }
         if (!Repair.Usable)
         {
             if (await window.AskAsync("Krever administrator", $"PC-Vaktmester må startes på nytt som administrator for å bruke «{repair.Name}». Trykk «Kjør» en gang til etterpå.", "Start som administrator"))

@@ -10,7 +10,7 @@ using PCRydder.Pages;
 
 namespace PCRydder;
 
-public enum PageId { Overview, MyPc, Diagnose, Repair, Clean, Startup, Performance, Privacy, Customize, Apps, Tools, Backup }
+public enum PageId { Overview, MyPc, Diagnose, Repair, Clean, Startup, Performance, Privacy, Customize, Programs, Apps, Tools, Backup }
 
 public record NavEntry(PageId Id, string Icon, string Title, Func<UserControl> Create);
 
@@ -45,6 +45,7 @@ public partial class MainWindow : Window
                 "Personvern", "Bestem hva Windows samler inn og viser deg. Alle brytere kan settes tilbake.")),
             new(PageId.Customize, "\uE771", "Tilpasning", () => new TweaksPage(this, TweakGroup.Customize,
                 "Tilpasning", "Virker ikke endringen med en gang? Start Utforsker på nytt under Verktøy.")),
+            new(PageId.Programs, "\uE896", "Oppdateringer", () => new ProgramsPage(this)),
             new(PageId.Apps, "\uE71D", "Apper", () => new AppsPage(this)),
             new(PageId.Tools, "\uEC7A", "Verktøy", () => new ToolsPage(this)),
             new(PageId.Backup, "\uE777", "Sikkerhetskopi", () => new BackupPage(this)),
@@ -64,6 +65,9 @@ public partial class MainWindow : Window
         var color = c.R | c.G << 8 | c.B << 16;
         DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 35, ref color, sizeof(int)); // 35 = fargen på tittellinjen
     }
+
+    /// <summary>Navnet på reparasjonen eller programoppdateringen som pågår.</summary>
+    public static string? Running => Repairs.Running?.Name ?? (Programs.Running is { } name ? $"Oppdatering av {name}" : null);
 
     public UserControl CurrentPage => (UserControl)Host.Content;
 
@@ -146,7 +150,7 @@ public partial class MainWindow : Window
 
     public async void RestartAsAdmin(PageId page)
     {
-        if (Repairs.Running is { } repair) await TellAsync("Vent litt", $"«{repair.Name}» er ikke ferdig ennå.");
+        if (Running is { } job) await TellAsync("Vent litt", $"«{job}» er ikke ferdig ennå.");
         else if (Shell.Start(Environment.ProcessPath!, page.ToString(), admin: true)) Close();
     }
 
@@ -168,7 +172,7 @@ public partial class MainWindow : Window
         try
         {
             var file = await Updater.DownloadAsync(update, new Progress<int>(p => UpdateButton.Content = $"Laster ned {p} %"));
-            if (Repairs.Running is { } repair) await TellAsync("Vent litt", $"«{repair.Name}» er ikke ferdig ennå. Oppdater når den er ferdig.");
+            if (Running is { } job) await TellAsync("Vent litt", $"«{job}» er ikke ferdig ennå. Oppdater når den er ferdig.");
             else if (Updater.StartInstall(file)) { Close(); return; }
             else await TellAsync("Kunne ikke oppdatere", "Windows fikk ikke startet den nye versjonen.");
         }
@@ -188,9 +192,9 @@ public partial class MainWindow : Window
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (Repairs.Running is not { } repair || closeAnyway) return;
+        if (Running is not { } job || closeAnyway) return;
         e.Cancel = true;
-        if (!await AskAsync("Lukke mens en reparasjon pågår?", $"«{repair.Name}» er ikke ferdig. Lukker du nå, får du ikke vite om den gikk bra, og den kan bli stoppet halvveis.", "Lukk likevel", "Vent")) return;
+        if (!await AskAsync("Lukke mens noe pågår?", $"«{job}» er ikke ferdig. Lukker du nå, får du ikke vite om den gikk bra, og den kan bli stoppet halvveis.", "Lukk likevel", "Vent")) return;
         closeAnyway = true;
         Close();
     }

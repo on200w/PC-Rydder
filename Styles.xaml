@@ -72,7 +72,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bg" CornerRadius="6" Height="40" Background="Transparent">
+                    <Border x:Name="Bg" CornerRadius="6" Height="36" Background="Transparent">
                         <Grid>
                             <Border x:Name="Bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden"/>

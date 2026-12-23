@@ -26,8 +26,9 @@
 | **Optimalisering** | Justere strømmodus, visuelle effekter, spill, bakgrunnskjøring og Windows Update |
 | **Personvern** | Begrense diagnosedata, sporing, reklame, nettsøk, AI-funksjoner og hva apper får tilgang til |
 | **Tilpasning** | Endre Utforsker, oppgavelinjen, Start-menyen, tema og vinduer |
+| **Oppdateringer** | Se hvilke programmer som har en ny versjon, og velg hvilke du vil oppdatere |
 | **Apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
-| **Verktøy** | Optimalisere disken, oppdatere programmer og åpne nyttige Windows-verktøy |
+| **Verktøy** | Optimalisere disken og åpne nyttige Windows-verktøy |
 | **Sikkerhetskopi** | Lage gjenopprettingspunkt, lagre og bruke profiler, og tilbakestille alle brytere |
 
 De 68 innstillingene er merket med «Anbefalt» eller «Valgfritt», og hver av dem har en kort forklaring. Du kan søke i dem på hver side.
@@ -43,7 +44,7 @@ Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, 
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 
-Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en. Når appen starter, kontakter den også `api.github.com` for å se etter ny versjon.
+Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en. Når appen starter, kontakter den også `api.github.com` for å se etter ny versjon. Når du åpner Oppdateringer, henter Microsofts `winget` listen over nye programversjoner, og selve programmene lastes ned fra utgiverne.
 
 <details>
 <summary><b>Flere skjermbilder</b></summary>
@@ -62,7 +63,7 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 
 ### Verktøy
 
-![Verktøy-siden med diskoptimalisering, programoppdatering og Windows-verktøy](docs/verktoy.png)
+![Verktøy-siden med diskoptimalisering og Windows-verktøy](docs/verktoy.png)
 
 </details>
 
@@ -123,6 +124,7 @@ Logg inn med din egen konto når Windows spør. Bruker du en annen konto, endres
 
 - Slettede filer kan ikke hentes tilbake. Du ser hva som slettes og hvor stort det er før du bekrefter.
 - Reparasjoner kan ikke angres. Appen forklarer hva som skjer før du bekrefter, og lagrer en logg.
+- Programoppdateringer kan ikke angres. Du ser hvilke programmer det gjelder før du bekrefter.
 - Fjernede apper må installeres på nytt. De fleste finnes i Microsoft Store, men innhold som bare var lagret i appen, blir borte.
 - Slår du av Recall, kan øyeblikksbilder som alt er lagret, bli slettet.
 
