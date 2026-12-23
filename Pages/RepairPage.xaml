@@ -10,8 +10,16 @@
                 <TextBlock Text="Ingenting starter før du bekrefter. Alle reparasjonene krever administrator." Style="{StaticResource Muted}"/>
             </StackPanel>
         </DockPanel>
+        <DockPanel x:Name="Details" DockPanel.Dock="Bottom" Height="200" Margin="0,8,14,0" Visibility="Collapsed">
+            <TextBlock x:Name="Elapsed" DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="2,0,0,6"/>
+            <TextBox x:Name="Output" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Detaljer om reparasjonen"/>
+        </DockPanel>
         <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" Visibility="Hidden" Margin="0,6,14,0"/>
-        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,8,14,0"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="2,8,14,0">
+            <Button x:Name="DetailsButton" DockPanel.Dock="Right" Content="Vis detaljer" Margin="12,0,0,0" Visibility="Collapsed" Click="DetailsClick"/>
+            <TextBlock x:Name="Status" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </DockPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="0,0,14,0">
             <ItemsControl x:Name="List" Focusable="False">

@@ -7,8 +7,8 @@ namespace PCRydder;
 
 public record RepairStep(string Name, string File, string[] Arguments, Encoding? Encoding = null);
 
-/// <summary>Consequence og Undo vises før brukeren bekrefter. Checks kjøres før og etter, for å se om reparasjonen hjalp.</summary>
-public record Repair(Fix Id, string Icon, string Name, string Description, string Consequence, string Undo, RepairStep[] Steps, string[] Checks, bool NeedsRestart = false, string? Afterwards = null)
+/// <summary>Consequence og Undo vises før brukeren bekrefter. Checks kjøres før og etter, for å se om reparasjonen hjalp. WindowsLog er loggen Windows selv skriver imens.</summary>
+public record Repair(Fix Id, string Icon, string Name, string Description, string Consequence, string Undo, RepairStep[] Steps, string[] Checks, bool NeedsRestart = false, string? Afterwards = null, string? WindowsLog = null)
 {
     /// <summary>Alle reparasjonene krever administrator.</summary>
     public static bool Usable => MainWindow.IsAdmin;
@@ -30,7 +30,8 @@ public static class Repairs
             "Tar ofte 15–60 minutter og trenger internett. Dine egne filer påvirkes ikke.", "Kan ikke angres.",
             [new("Reparerer Windows-bildet (DISM)", System32("dism.exe"), ["/Online", "/Cleanup-Image", "/RestoreHealth"]),
              new("Kontrollerer systemfiler (SFC)", System32("sfc.exe"), ["/scannow"], Encoding.Unicode)],
-            ["systemfiler"], Afterwards: "Start PC-en på nytt hvis SFC reparerte filer."),
+            ["systemfiler"], Afterwards: "Start PC-en på nytt hvis SFC reparerte filer.",
+            WindowsLog: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Logs", "CBS", "CBS.log")),
         new(Fix.RepairDisk, "\uEDA2", "Sjekk Windows-disken", "Leter etter feil i filsystemet mens Windows kjører.",
             "Kan ta noen minutter. Enkle feil rettes med en gang. Andre feil må rettes ved omstart, og det får du beskjed om.", "Rettede feil kan ikke angres.",
             [new("Sjekker " + SystemDrive, System32("chkdsk.exe"), [SystemDrive, "/scan"])], ["disk"]),
@@ -56,7 +57,7 @@ public static class Repairs
     /// <summary>Bare én reparasjon kan kjøre om gangen.</summary>
     public static Repair? Running { get; private set; }
 
-    public static async Task<RepairResult> RunAsync(Repair repair, IProgress<(string Text, double? Percent)> progress, string? logFolder = null)
+    public static async Task<RepairResult> RunAsync(Repair repair, IProgress<(string Text, double? Percent)> progress, string? logFolder = null, IProgress<string>? output = null)
     {
         if (Running is not null) throw new InvalidOperationException("En annen reparasjon kjører allerede.");
         Running = repair;
@@ -64,10 +65,16 @@ public static class Repairs
         {
             var log = new StringBuilder($"{repair.Name}, {DateTime.Now:yyyy-MM-dd HH:mm:ss}\r\n");
             var steps = new List<(string, int, string)>();
+            void Write(string line)
+            {
+                log.Append(line).Append("\r\n");
+                output?.Report(line);
+            }
             foreach (var step in repair.Steps)
             {
                 progress.Report((step.Name, null));
-                log.Append($"\r\n> {Path.GetFileName(step.File)} {(step.File == PowerShell.Exe ? "(skript)" : string.Join(' ', step.Arguments))}\r\n");
+                log.Append("\r\n");
+                Write($"> {Path.GetFileName(step.File)} {(step.File == PowerShell.Exe ? "(skript)" : string.Join(' ', step.Arguments))}");
                 var last = "";
                 int code;
                 try
@@ -75,12 +82,12 @@ public static class Repairs
                     code = await Task.Run(() => RunStep(step, line =>
                     {
                         if (Percent(line) is { } p) { progress.Report((step.Name, p)); return; }
-                        log.Append(line).Append("\r\n");
+                        Write(line);
                         last = line;
                     }));
                 }
-                catch (System.ComponentModel.Win32Exception e) { code = e.NativeErrorCode; last = e.Message; log.Append(last).Append("\r\n"); }
-                log.Append($"Avslutningskode: {code}\r\n");
+                catch (System.ComponentModel.Win32Exception e) { code = e.NativeErrorCode; last = e.Message; Write(last); }
+                Write($"Avslutningskode: {code}");
                 steps.Add((step.Name, code, last));
             }
             return new(steps, SaveLog(repair, log.ToString(), logFolder ?? Path.Combine(AppData.Folder, "logger")));
@@ -121,4 +128,43 @@ public static class Repairs
     /// <summary>Leser prosenten fra fremdriftslinjer som «[=== 42.0% ===]» og «Verification 42% complete.»</summary>
     public static double? Percent(string line) =>
         Regex.Match(line, @"(?<![\d.,])(\d{1,3})(?:[.,]\d+)?\s?%") is { Success: true } m && int.Parse(m.Groups[1].Value) is <= 100 and var p ? p : null;
+}
+
+/// <summary>Leser det som blir lagt til i en loggfil mens et annet program skriver i den.</summary>
+public class LogTail
+{
+    const int Max = 1 << 16; // skrives det mer enn dette mellom hver lesing, hoppes det over det eldste
+    readonly string file;
+    long position;
+
+    public LogTail(string file)
+    {
+        this.file = file;
+        try { position = new FileInfo(file).Length; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // finnes ikke ennå
+    }
+
+    /// <summary>Bare hele linjer returneres. Resten kommer neste gang.</summary>
+    public string[] Read()
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (stream.Length < position) position = 0; // Windows har begynt på en ny fil
+            var skipped = stream.Length - position > Max;
+            if (skipped) position = stream.Length - Max;
+            stream.Position = position;
+            var buffer = new byte[Max];
+            var count = stream.ReadAtLeast(buffer, Max, throwOnEndOfStream: false);
+            var end = Array.LastIndexOf(buffer, (byte)'\n', Math.Max(0, count - 1), count) + 1;
+            position += end;
+            var lines = Encoding.UTF8.GetString(buffer, 0, end).Split('\n').Select(Shorten).Where(l => l != "");
+            return [.. skipped ? lines.Skip(1) : lines]; // den første kan være kuttet
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>«2026-12-23 06:41:16, Info       CBS    Tekst» blir «06:41:16  Tekst». Feil og advarsler beholder merket.</summary>
+    public static string Shorten(string line) =>
+        Regex.Replace(line.Trim('\r', ' ', '\uFEFF'), @"^\d{4}-\d\d-\d\d (\d\d:\d\d:\d\d), (?:Info|(\w+)) +(?:[A-Z]{3,4} +)?", m => $"{m.Groups[1].Value}  {(m.Groups[2].Success ? m.Groups[2].Value + ": " : "")}");
 }

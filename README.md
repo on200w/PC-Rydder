@@ -39,7 +39,7 @@ Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-op
 Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, virusbeskyttelse, brannmur, Secure Boot, kryptering, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
 
 - Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
-- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte.
+- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 

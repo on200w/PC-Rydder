@@ -1,17 +1,53 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace PCRydder.Pages;
 
 public partial class RepairPage : UserControl
 {
+    const int MaxLines = 500;
     readonly MainWindow window;
+    readonly Queue<string> lines = [];
+    readonly Stopwatch clock = new();
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    LogTail? windowsLog;
+    bool changed;
 
     public RepairPage(MainWindow window)
     {
         this.window = window;
         InitializeComponent();
         List.ItemsSource = Repairs.All;
+        timer.Tick += (_, _) => UpdateDetails();
+    }
+
+    void AddLine(string line)
+    {
+        lines.Enqueue(line);
+        while (lines.Count > MaxLines) lines.Dequeue();
+        changed = true;
+    }
+
+    void UpdateDetails()
+    {
+        foreach (var line in windowsLog?.Read() ?? []) AddLine(line);
+        if (Details.Visibility != Visibility.Visible) return;
+        Elapsed.Text = $"Tid brukt: {clock.Elapsed:h\\:mm\\:ss}" + (windowsLog is null ? "" : ". Linjene med klokkeslett kommer fra Windows sin egen logg.");
+        // Teksten står stille mens brukeren leser lenger opp eller har merket noe
+        if (!changed || Output.SelectionLength > 0 || Output.VerticalOffset + Output.ViewportHeight < Output.ExtentHeight - 20) return;
+        changed = false;
+        Output.Text = string.Join("\n", lines);
+        Output.ScrollToEnd();
+    }
+
+    void DetailsClick(object sender, RoutedEventArgs e)
+    {
+        var show = Details.Visibility != Visibility.Visible;
+        Details.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        DetailsButton.Content = show ? "Skjul detaljer" : "Vis detaljer";
+        UpdateDetails();
     }
 
     async void RunClick(object sender, RoutedEventArgs e) => await StartAsync((Repair)((FrameworkElement)sender).DataContext);
@@ -29,7 +65,13 @@ public partial class RepairPage : UserControl
 
         List.IsEnabled = false;
         Busy.IsIndeterminate = true;
-        Busy.Visibility = Visibility.Visible;
+        Busy.Visibility = DetailsButton.Visibility = Visibility.Visible;
+        lines.Clear();
+        Output.Clear();
+        changed = false;
+        windowsLog = repair.WindowsLog is { } file ? new(file) : null;
+        clock.Restart();
+        timer.Start();
         string title, text;
         try
         {
@@ -44,7 +86,7 @@ public partial class RepairPage : UserControl
                 Busy.IsIndeterminate = p.Percent is null;
                 Busy.Value = p.Percent ?? 0;
                 Status.Text = p.Text + (p.Percent is { } v ? $": {v:0} %" : "...");
-            }));
+            }), output: new Progress<string>(AddLine));
             finished = true;
 
             Busy.IsIndeterminate = true;
@@ -55,6 +97,9 @@ public partial class RepairPage : UserControl
         catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException) { (title, text) = ("Reparasjonen kunne ikke fullføres", e.Message); }
         finally
         {
+            timer.Stop();
+            clock.Stop();
+            UpdateDetails();
             List.IsEnabled = true;
             Busy.Visibility = Visibility.Hidden;
         }

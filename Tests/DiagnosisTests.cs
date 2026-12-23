@@ -333,6 +333,8 @@ public class RepairTests
         }
     }
 
+    sealed class Lines : List<string>, IProgress<string> { public void Report(string value) => Add(value); }
+
     [Fact]
     public async Task Kjorer_alle_trinn_og_lagrer_logg()
     {
@@ -345,14 +347,44 @@ public class RepairTests
                          new("mangler", @"C:\finnes\ikke.exe", []),
                          new("ok", PowerShell.Exe, PowerShell.Arguments("'ferdig'"), System.Text.Encoding.UTF8)],
             };
-            var result = await Repairs.RunAsync(repair, new Progress<(string, double?)>(), dir);
+            var output = new Lines();
+            var result = await Repairs.RunAsync(repair, new Progress<(string, double?)>(), dir, output);
             Assert.False(result.Ok);
             Assert.Equal([1, 2, 0], result.Steps.Select(s => s.ExitCode));
             Assert.Equal(("æøå", "ferdig"), (result.Steps[0].LastLine, result.Steps[2].LastLine));
             Assert.Contains("Avslutningskode: 1", File.ReadAllText(result.LogFile!));
             Assert.Null(Repairs.Running);
+            Assert.Contains("ferdig", output);
+            Assert.Contains("Avslutningskode: 2", output);
         }
         finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Loggen_til_Windows_leses_mens_den_skrives()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, "gammelt\n");
+            var tail = new LogTail(file);
+            Assert.Empty(tail.Read());
+            using (var open = new StreamWriter(new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true })
+            {
+                open.Write("2026-12-23 06:41:16, Info                  CBS    Laster ned æøå\r\n2026-12-23 06:41:17, Error                 CSI    Feil\r\nhalv");
+                Assert.Equal(["06:41:16  Laster ned æøå", "06:41:17  Error: Feil"], tail.Read());
+                open.Write(" linje\n");
+                Assert.Equal(["halv linje"], tail.Read());
+                open.Write(string.Concat(Enumerable.Range(0, 20000).Select(i => $"linje {i}\n")));
+                var many = tail.Read();
+                Assert.Equal("linje 19999", many[^1]);
+                Assert.All(many, l => Assert.StartsWith("linje ", l));
+            }
+            File.WriteAllText(file, "ny fil\n");
+            Assert.Equal(["ny fil"], tail.Read());
+        }
+        finally { File.Delete(file); }
+        Assert.Empty(new LogTail(@"C:\finnes\ikke.log").Read());
     }
 
     [Fact]
