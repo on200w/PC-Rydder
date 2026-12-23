@@ -387,6 +387,13 @@ public class RepairTests
         Assert.Empty(new LogTail(@"C:\finnes\ikke.log").Read());
     }
 
+    [Theory]
+    [InlineData(2, 1, false)] // Windows stopper den selv når den er ferdig
+    [InlineData(3, 1, false)]
+    [InlineData(4, 1, true)]
+    public void TrustedInstaller_varsles_bare_nar_den_er_deaktivert(int start, int status, bool problem) =>
+        Assert.Equal(problem, Checks.Services([new("TrustedInstaller", start, status)]).Any(f => f.Id == "tjeneste:TrustedInstaller"));
+
     [Fact]
     public void Resultatet_lover_ikke_for_mye()
     {

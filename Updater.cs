@@ -2,10 +2,12 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Microsoft.Win32;
 
 namespace PCRydder;
 
-public record Release(Version Version, string Url, long Size, string Sha256);
+/// <summary>Changes er det som er nytt siden versjonen brukeren har, klart til å vises.</summary>
+public record Release(Version Version, string Url, long Size, string Sha256, string Changes = "");
 
 /// <summary>Ser etter nye versjoner på GitHub og bytter ut programfilen.</summary>
 public static class Updater
@@ -50,9 +52,39 @@ public static class Updater
         {
             // Uten kontrollsum kan ikke filen kontrolleres, og da tilbys den ikke
             if (a.GetProperty("name").GetString() == Asset && a.TryGetProperty("digest", out var d) && d.GetString() is { } digest && digest.StartsWith("sha256:"))
-                return new(version, a.GetProperty("browser_download_url").GetString()!, a.GetProperty("size").GetInt64(), digest["sha256:".Length..]);
+                return new(version, a.GetProperty("browser_download_url").GetString()!, a.GetProperty("size").GetInt64(), digest["sha256:".Length..],
+                    doc.RootElement.TryGetProperty("changes", out var c) && c.ValueKind == JsonValueKind.String ? ChangesSince(c.GetString()!, current) : "");
         }
         return null;
+    }
+
+    /// <summary>Punktene fra Nytt.md for versjoner som er nyere enn current.</summary>
+    public static string ChangesSince(string text, Version current)
+    {
+        var result = new List<string>();
+        var include = false;
+        foreach (var line in text.Split('\n').Select(l => l.Trim()))
+        {
+            if (line.StartsWith("## ")) include = Version.TryParse(line[3..], out var v) && Normalize(v) > current;
+            else if (include && line.StartsWith("- ")) result.Add("•  " + line[2..]);
+        }
+        return string.Join("\n", result);
+    }
+
+    /// <summary>
+    /// Holder versjonen under «Installerte apper» i Windows riktig, også når appen har oppdatert seg selv.
+    /// Gjør ingenting for den portable utgaven, som ikke ligger i mappen det ble installert til.
+    /// </summary>
+    public static void RegisterVersion(string exe, Version version, string key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PC-Vaktmester_is1")
+    {
+        try
+        {
+            using var app = Registry.CurrentUser.OpenSubKey(key, writable: true);
+            if (app?.GetValue("InstallLocation") is not string folder || folder == ""
+                || !Path.GetFullPath(Path.Combine(folder, Asset)).Equals(Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)) return;
+            if (app.GetValue("DisplayVersion") as string != version.ToString()) app.SetValue("DisplayVersion", version.ToString());
+        }
+        catch (Exception e) when (TweakStore.IsExpected(e)) { } // bare til pynt, så appen skal starte uansett
     }
 
     /// <summary>Laster ned og kontrollerer den nye versjonen. Returnerer hvor den ligger.</summary>

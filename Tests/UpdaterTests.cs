@@ -22,6 +22,41 @@ public class UpdaterTests
         Assert.Equal(expected, Updater.Parse(Json(tag), new Version(3, 2, 0)) is not null);
 
     [Fact]
+    public void Viser_bare_det_som_er_nytt_for_brukeren()
+    {
+        const string text = "# Nytt\r\n\r\nForklaring\r\n\r\n## 3.3.0\r\n- C\r\n\r\n## 3.2.1\r\n- B\r\n- Bb\r\n\r\n## 3.2.0\r\n- A\r\n";
+        Assert.Equal("•  C\n•  B\n•  Bb", Updater.ChangesSince(text, new(3, 2, 0)));
+        Assert.Equal("", Updater.ChangesSince(text, new(3, 3, 0)));
+        var json = Json("v3.3.0").Replace("{\"tag_name\"", $"{{\"changes\":{System.Text.Json.JsonSerializer.Serialize(text)},\"tag_name\"");
+        Assert.Equal("•  C", Updater.Parse(json, new(3, 2, 1))!.Changes);
+        Assert.Equal("", Updater.Parse(Json("v3.3.0"), new(3, 2, 1))!.Changes);
+    }
+
+    [Fact]
+    public void Denne_versjonen_er_beskrevet_i_Nytt()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Nytt.md"));
+        Assert.Contains($"\n## {Updater.Current}\n- ", text.Replace("\r\n", "\n"));
+    }
+
+    [Fact]
+    public void Versjonen_i_Windows_rettes_bare_for_den_installerte_appen()
+    {
+        const string key = @"Software\PC-Vaktmester-test";
+        try
+        {
+            using var app = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key);
+            app.SetValue("InstallLocation", @"C:\Apper\PC-Vaktmester\");
+            Updater.RegisterVersion(@"D:\Nedlastinger\PC-Vaktmester.exe", new(3, 12, 0), key);
+            Assert.Null(app.GetValue("DisplayVersion"));
+            Updater.RegisterVersion(@"c:\apper\PC-Vaktmester\PC-Vaktmester.exe", new(3, 12, 0), key);
+            Assert.Equal("3.12.0", app.GetValue("DisplayVersion"));
+        }
+        finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(key, false); }
+        Updater.RegisterVersion(@"C:\x.exe", new(3, 12, 0), key); // ikke installert
+    }
+
+    [Fact]
     public void Krever_riktig_fil_med_kontrollsum()
     {
         Assert.Null(Updater.Parse(Json("v9.0.0", asset: "annet.zip"), new Version(3, 2, 0)));

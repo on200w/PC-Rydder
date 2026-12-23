@@ -1,0 +1,68 @@
+<UserControl x:Class="PCRydder.Pages.GuidePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock x:Name="Heading" DockPanel.Dock="Top" Text="Velkommen til PC-Vaktmester" Style="{StaticResource Title}" Margin="0,0,0,4"/>
+        <TextBlock x:Name="Intro" DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="0,0,14,14" AutomationProperties.LiveSetting="Polite"
+                   Text="Appen sjekker PC-en og foreslår hva du kan gjøre. Ingenting endres før du har valgt det selv."/>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,14,0,0">
+            <Button x:Name="Next" Content="Sjekk PC-en" Style="{DynamicResource AccentButtonStyle}" MinWidth="130" Click="NextClick"/>
+            <Button x:Name="Skip" Content="Hopp over" MinWidth="110" Margin="8,0,0,0" Click="SkipClick"/>
+        </StackPanel>
+        <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" Visibility="Hidden" Margin="0,6,14,0"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,14,0">
+                <ItemsControl x:Name="Steps" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="{Binding Icon}"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Text}" Style="{StaticResource Muted}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel x:Name="ChoicesPanel" Visibility="Collapsed">
+                    <TextBlock Text="Dette kan appen gjøre for deg" Style="{StaticResource Heading}" Margin="2,0,0,8"/>
+                    <ItemsControl x:Name="Choices" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}">
+                                    <CheckBox IsChecked="{Binding Checked}" Checked="ChoiceChanged" Unchecked="ChoiceChanged" AutomationProperties.Name="{Binding Title}">
+                                        <StackPanel Margin="8,0,0,0">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Text}" Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel x:Name="FindingsPanel" Visibility="Collapsed">
+                    <DockPanel Margin="0,18,0,8">
+                        <Button DockPanel.Dock="Right" Content="Se løsninger" Click="FindingsClick"/>
+                        <TextBlock Text="Dette bør du se på selv" Style="{StaticResource Heading}" Margin="2,0,0,0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ItemsControl x:Name="Findings" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Text}" Style="{StaticResource Muted}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

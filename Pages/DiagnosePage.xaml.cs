@@ -53,7 +53,7 @@ public partial class DiagnosePage : UserControl
         {
             if (running is not null) return;
             var history = ScanHistory.Default.Load();
-            if (shown is null && history.Count > 0) Show(history, history[0]);
+            if (history.Count > 0 && (shown is null || history[0].Time > shown.Time)) Show(history, history[0]);
             else if (shown is null) Status.Text = "Trykk «Start helsesjekk» for å se hvordan PC-en har det.";
         };
     }

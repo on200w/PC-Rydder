@@ -39,6 +39,7 @@ Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-op
 Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, virusbeskyttelse, brannmur, Secure Boot, kryptering, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
 
 - Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
+- «Kom i gang» vises første gang du åpner appen. Den sjekker PC-en og gjør bare det du krysser av for. Du finner den igjen på Oversikt.
 - Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
@@ -77,7 +78,7 @@ Når du avinstallerer, beholdes sikkerhetskopien og loggene i `%LOCALAPPDATA%\PC
 
 ### Oppdatere
 
-Når appen starter, spør den GitHub om det finnes en ny versjon. Da får du en «Oppdater»-knapp nede til venstre. Du kan også trykke på teksten under versjonsnummeret for å sjekke på nytt. Ingenting lastes ned før du bekrefter, og filen kontrolleres mot kontrollsummen fra GitHub før den tas i bruk.
+Når appen starter, spør den GitHub om det finnes en ny versjon. Da får du en «Oppdater»-knapp nede til venstre. Du kan også trykke på teksten under versjonsnummeret for å sjekke på nytt. Ingenting lastes ned før du bekrefter, og filen kontrolleres mot kontrollsummen fra GitHub før den tas i bruk. Du ser også hva som er nytt.
 
 Versjon 3.1 og eldre kan ikke oppdatere seg selv. Last ned den nye filen én gang, og bytt ut den gamle.
 
@@ -99,7 +100,7 @@ dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -o publis
 
 ### Gi ut en ny versjon
 
-Øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger appen og installasjonsprogrammet (`installer.iss`, laget med [Inno Setup](https://jrsoftware.org/isinfo.php)) og legger begge ut som en utgivelse. Nettsiden peker alltid til den nyeste.
+Skriv hva som er nytt i `Nytt.md`, øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger appen og installasjonsprogrammet (`installer.iss`, laget med [Inno Setup](https://jrsoftware.org/isinfo.php)) og legger begge ut som en utgivelse. Nettsiden peker alltid til den nyeste.
 
 ### Administrator
 
@@ -169,6 +170,7 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |
 | `Tests/` | Enhetstester |
+| `Nytt.md` | Hva som er nytt i hver versjon. Vises i appen før oppdatering |
 | `installer.iss` | Installasjonsprogrammet |
 | `docs/` | Nettsiden |
 | `Colors.xaml` | Fargene i appen |

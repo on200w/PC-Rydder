@@ -6,7 +6,8 @@
 [Setup]
 AppId=PC-Vaktmester
 AppName=PC-Vaktmester
-; AppVersion er utelatt med vilje: appen oppdaterer seg selv, så versjonen i Windows ville blitt feil
+; Appen retter versjonen i Windows selv etter en oppdatering (Updater.RegisterVersion)
+AppVersion={#Version}
 AppVerName=PC-Vaktmester
 VersionInfoVersion={#Version}
 AppPublisher=on200w

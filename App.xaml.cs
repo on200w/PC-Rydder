@@ -24,6 +24,7 @@ public partial class App : Application
         }
         try { running = new Mutex(false, "PC-Vaktmester"); }
         catch (UnauthorizedAccessException) { } // appen er alt åpen som administrator
+        Updater.RegisterVersion(Environment.ProcessPath!, Updater.Current);
         // Med høy kontrast skal Windows bestemme fargene
         if (!SystemParameters.HighContrast)
             Resources.MergedDictionaries.Add(new() { Source = new("pack://application:,,,/Colors.xaml") });

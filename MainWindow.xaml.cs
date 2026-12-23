@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         Nav.SelectedIndex = 0;
         // Omstart som administrator åpner siden brukeren kom fra
         if (Environment.GetCommandLineArgs() is [_, var start, ..] && Enum.TryParse<PageId>(start, out var page) && Enum.IsDefined(page)) GoTo(page);
+        else if (!Directory.Exists(AppData.Folder)) ShowGuide(); // første gang appen åpnes
     }
 
     [DllImport("dwmapi.dll")]
@@ -85,6 +86,13 @@ public partial class MainWindow : Window
     public UserControl CurrentPage => (UserControl)Host.Content;
 
     public void GoTo(PageId id) => Nav.SelectedItem = Nav.Items.Cast<NavEntry>().First(n => n.Id == id);
+
+    /// <summary>Veiledningen har ingen plass i menyen. Den åpnes første gang, og fra Oversikt.</summary>
+    public void ShowGuide()
+    {
+        Nav.SelectedItem = null;
+        Host.Content = new GuidePage(this);
+    }
 
     void NavChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -186,6 +194,7 @@ public partial class MainWindow : Window
     async void UpdateClick(object sender, RoutedEventArgs e)
     {
         if (update is null || !await AskAsync($"Oppdatere til versjon {update.Version}?",
+            (update.Changes == "" ? "" : $"Dette er nytt:\n{update.Changes}\n\n") +
             $"Du har versjon {Updater.Current}. Den nye versjonen er på {Cleaner.FormatSize(update.Size)}. Appen starter på nytt når nedlastingen er ferdig, og innstillingene dine beholdes.",
             "Oppdater", "Ikke nå")) return;
         UpdateButton.IsEnabled = false;

@@ -46,11 +46,17 @@ jobs:
       - name: Publiser
         if: steps.version.outputs.new == 'true'
         run: |
-          # Appen leser denne filen for å se etter ny versjon. Feltene er de samme som i GitHubs API.
+          # Appen leser denne filen for å se etter ny versjon. Feltene er de samme som i GitHubs API, og i tillegg changes.
           tag="${{ steps.version.outputs.tag }}"
-          file=PC-Vaktmester.exe
-          sha=$(sha256sum < "publish/$file" | cut -d' ' -f1)
-          printf '{"tag_name":"%s","assets":[{"name":"%s","size":%s,"digest":"sha256:%s","browser_download_url":"%s"}]}\n' \
-            "$tag" "$file" "$(stat -c %s "publish/$file")" "$sha" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" > publish/oppdatering.json
+          python -X utf8 - "$tag" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/PC-Vaktmester.exe" <<'PY'
+          import hashlib, json, pathlib, sys
+          tag, url = sys.argv[1:]
+          exe = pathlib.Path("publish/PC-Vaktmester.exe").read_bytes()
+          changes = pathlib.Path("Nytt.md").read_text("utf-8")
+          asset = {"name": "PC-Vaktmester.exe", "size": len(exe), "digest": "sha256:" + hashlib.sha256(exe).hexdigest(), "browser_download_url": url}
+          pathlib.Path("publish/oppdatering.json").write_text(json.dumps({"tag_name": tag, "changes": changes, "assets": [asset]}), "utf-8")
+          section = changes.split(f"## {tag[1:]}\n")[1].split("\n## ")[0].strip()
+          pathlib.Path("publish/nytt.md").write_text(section + "\n", "utf-8")
+          PY
           cat publish/oppdatering.json
-          gh release create "$tag" publish/PC-Vaktmester.exe publish/PC-Vaktmester-Setup.exe publish/oppdatering.json --target "$GITHUB_SHA" --title "PC-Vaktmester $tag" --generate-notes
+          gh release create "$tag" publish/PC-Vaktmester.exe publish/PC-Vaktmester-Setup.exe publish/oppdatering.json --target "$GITHUB_SHA" --title "PC-Vaktmester $tag" --notes-file publish/nytt.md --generate-notes

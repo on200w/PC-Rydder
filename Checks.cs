@@ -472,7 +472,9 @@ public static class Checks
         foreach (var (id, name) in ServiceNames)
         {
             var s = services.FirstOrDefault(x => x.Name.Equals(id, StringComparison.OrdinalIgnoreCase));
-            var problem = s is null ? "finnes ikke" : s.Start == 4 ? "er deaktivert" : s.Start == 2 && s.Status != 4 ? "kjører ikke" : null;
+            // Windows setter selv TrustedInstaller til automatisk når den trengs, og stopper den når den er ferdig
+            var mayStop = id.Equals("TrustedInstaller", StringComparison.OrdinalIgnoreCase);
+            var problem = s is null ? "finnes ikke" : s.Start == 4 ? "er deaktivert" : s.Start == 2 && s.Status != 4 && !mayStop ? "kjører ikke" : null;
             if (problem is not null)
                 list.Add(new("tjeneste:" + id, $"Tjenesten «{name}» {problem}", "Windows trenger den for å virke som normalt. Har du slått den av selv, kan du slå den på igjen under Tjenester.", Severity.Warning, id, Fix.Services));
         }

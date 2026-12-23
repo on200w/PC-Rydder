@@ -92,6 +92,8 @@ public partial class OverviewPage : UserControl
         }
     }
 
+    void GuideClick(object sender, RoutedEventArgs e) => window.ShowGuide();
+
     static Task OpenStorage()
     {
         Shell.Start("ms-settings:storagesense");
