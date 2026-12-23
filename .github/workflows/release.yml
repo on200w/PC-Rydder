@@ -35,6 +35,14 @@ jobs:
       - name: Bygg
         if: steps.version.outputs.new == 'true'
         run: dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -o publish
+      - name: Bygg installasjonsprogram
+        if: steps.version.outputs.new == 'true'
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/inno.exe" https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+          echo "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0 *$RUNNER_TEMP/inno.exe" | sha256sum -c
+          MSYS2_ARG_CONV_EXCL='*' "$RUNNER_TEMP/inno.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /PORTABLE=1 "/DIR=$(cygpath -w "$RUNNER_TEMP/innosetup")"
+          tag="${{ steps.version.outputs.tag }}"
+          MSYS2_ARG_CONV_EXCL='*' "$RUNNER_TEMP/innosetup/ISCC.exe" /Q "/DVersion=${tag#v}" installer.iss
       - name: Publiser
         if: steps.version.outputs.new == 'true'
-        run: gh release create "${{ steps.version.outputs.tag }}" publish/PC-Vaktmester.exe --target "$GITHUB_SHA" --title "PC-Vaktmester ${{ steps.version.outputs.tag }}" --generate-notes
+        run: gh release create "${{ steps.version.outputs.tag }}" publish/PC-Vaktmester.exe publish/PC-Vaktmester-Setup.exe --target "$GITHUB_SHA" --title "PC-Vaktmester ${{ steps.version.outputs.tag }}" --generate-notes

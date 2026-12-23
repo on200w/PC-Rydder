@@ -4,6 +4,9 @@ namespace PCRydder;
 
 public partial class App : Application
 {
+    /// <summary>Lar installasjonsprogrammet se at appen er åpen. Samme navn som i installer.iss.</summary>
+    static Mutex? running;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -19,6 +22,8 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        try { running = new Mutex(false, "PC-Vaktmester"); }
+        catch (UnauthorizedAccessException) { } // appen er alt åpen som administrator
         // Med høy kontrast skal Windows bestemme fargene
         if (!SystemParameters.HighContrast)
             Resources.MergedDictionaries.Add(new() { Source = new("pack://application:,,,/Colors.xaml") });

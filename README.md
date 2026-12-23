@@ -70,7 +70,14 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 
 ### Last ned
 
-Last ned [`PC-Vaktmester.exe`](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe) (ca. 64 MB) og åpne filen. Du trenger ikke å installere noe. Første gang den starter, pakker den ut rundt 120 MB i `%TEMP%\.net\PC-Vaktmester`. Du finner den også på [nettsiden](https://on200w.github.io/PC-Vaktmester/).
+| | Passer for |
+| --- | --- |
+| [**Installasjon**](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester-Setup.exe) | De fleste. Gir snarvei i Start-menyen og kan avinstalleres i Windows-innstillingene. Krever ikke administrator |
+| [**Portabel**](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe) | Deg som vil ha én fil du åpner direkte, uten å installere |
+
+Begge er på rundt 60 MB, er helt like i bruk og kan oppdatere seg selv. Første gang appen starter, pakker den ut rundt 120 MB i `%TEMP%\.net\PC-Vaktmester`. Du finner dem også på [nettsiden](https://on200w.github.io/PC-Vaktmester/).
+
+Når du avinstallerer, beholdes sikkerhetskopien og loggene i `%LOCALAPPDATA%\PC-Vaktmester`. Innstillinger du har endret i Windows, blir også værende, så tilbakestill dem først hvis du vil angre dem.
 
 ### Oppdatere
 
@@ -96,7 +103,7 @@ dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -o publis
 
 ### Gi ut en ny versjon
 
-Øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger filen og legger den ut som en utgivelse. Nettsiden peker alltid til den nyeste.
+Øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger appen og installasjonsprogrammet (`installer.iss`, laget med [Inno Setup](https://jrsoftware.org/isinfo.php)) og legger begge ut som en utgivelse. Nettsiden peker alltid til den nyeste.
 
 ### Administrator
 
@@ -165,6 +172,7 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |
 | `Tests/` | Enhetstester |
+| `installer.iss` | Installasjonsprogrammet |
 | `docs/` | Nettsiden |
 | `Colors.xaml` | Fargene i appen |
 | `Logo.xaml` | Logoen som vektortegning (`app.ico` er laget fra denne) |
