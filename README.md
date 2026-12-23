@@ -18,6 +18,7 @@
 | Side | Hva du kan gjøre |
 | --- | --- |
 | **Oversikt** | Se minne, diskplass og hva som bruker mest minne, og få forslag til forbedringer |
+| **Min PC** | Se prosessor, skjermkort, minne, hovedkort, disker og Windows-versjon, og kopiere alt når du trenger hjelp |
 | **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
 | **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk |
 | **Rydd opp** | Fjerne midlertidige filer, krasjrapporter, hurtigbuffer og gamle oppdateringsfiler, og tømme papirkurven |
@@ -26,7 +27,6 @@
 | **Personvern** | Begrense diagnosedata, sporing, reklame, nettsøk, AI-funksjoner og hva apper får tilgang til |
 | **Tilpasning** | Endre Utforsker, oppgavelinjen, Start-menyen, tema og vinduer |
 | **Apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
-| **Store filer** | Finne de 100 største filene i en mappe eller på en disk. Appen sletter ingen av dem |
 | **Verktøy** | Optimalisere disken, oppdatere programmer og åpne nyttige Windows-verktøy |
 | **Sikkerhetskopi** | Lage gjenopprettingspunkt, lagre og bruke profiler, og tilbakestille alle brytere |
 
@@ -160,7 +160,7 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `Repairs.cs` | Reparasjonene og loggføring av dem |
 | `Cleaner.cs` | Hva som kan ryddes, og selve slettingen |
 | `Startup.cs` | Oppstartsprogrammer |
-| `BigFiles.cs` | Søk etter store filer |
+| `MyPc.cs` | Hva PC-en består av |
 | `Updater.cs` | Ser etter nye versjoner og bytter ut programfilen |
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |

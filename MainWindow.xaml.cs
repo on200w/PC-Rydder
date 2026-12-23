@@ -10,7 +10,7 @@ using PCRydder.Pages;
 
 namespace PCRydder;
 
-public enum PageId { Overview, Diagnose, Repair, Clean, Startup, Performance, Privacy, Customize, Apps, BigFiles, Tools, Backup }
+public enum PageId { Overview, MyPc, Diagnose, Repair, Clean, Startup, Performance, Privacy, Customize, Apps, Tools, Backup }
 
 public record NavEntry(PageId Id, string Icon, string Title, Func<UserControl> Create);
 
@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         Nav.ItemsSource = new NavEntry[]
         {
             new(PageId.Overview, "\uE80F", "Oversikt", () => new OverviewPage(this)),
+            new(PageId.MyPc, "\uE977", "Min PC", () => new MyPcPage()),
             new(PageId.Diagnose, "\uE9D9", "Diagnose", () => new DiagnosePage(this)),
             new(PageId.Repair, "\uE90F", "Reparasjon", () => new RepairPage(this)),
             new(PageId.Clean, "\uEA99", "Rydd opp", () => new CleanPage(this)),
@@ -45,7 +46,6 @@ public partial class MainWindow : Window
             new(PageId.Customize, "\uE771", "Tilpasning", () => new TweaksPage(this, TweakGroup.Customize,
                 "Tilpasning", "Virker ikke endringen med en gang? Start Utforsker på nytt under Verktøy.")),
             new(PageId.Apps, "\uE71D", "Apper", () => new AppsPage(this)),
-            new(PageId.BigFiles, "\uE8B7", "Store filer", () => new BigFilesPage()),
             new(PageId.Tools, "\uEC7A", "Verktøy", () => new ToolsPage(this)),
             new(PageId.Backup, "\uE777", "Sikkerhetskopi", () => new BackupPage(this)),
         };

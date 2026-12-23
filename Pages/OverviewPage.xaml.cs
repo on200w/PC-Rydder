@@ -65,7 +65,7 @@ public partial class OverviewPage : UserControl
         else if (scan.Critical + scan.Warnings > 0)
             list.Add(new($"Siste helsesjekk: {scan.Summary}", "Se hva som ble funnet, og hva du kan gjøre.", "Se funn", PageId.Diagnose));
         foreach (var d in disks.Where(d => d.UsedPercent >= 90))
-            list.Add(new($"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Finn filene som tar mest.", "Finn store filer", PageId.BigFiles));
+            list.Add(new($"{d.Name} er nesten full", "Lite ledig plass kan gjøre Windows tregere. Se hva som tar mest.", "Se lagring", Action: OpenStorage));
         if (startup > 6)
             list.Add(new($"{startup} programmer starter sammen med PC-en", "Slå av dem du ikke trenger med en gang. Det gir ofte størst effekt.", "Se oppstart", PageId.Startup));
         if (junk >= GB / 2)
@@ -87,6 +87,12 @@ public partial class OverviewPage : UserControl
             var count = Tweaks.Recommended(Tweaks.In(group)).Count;
             if (count > 0) list.Add(new($"Anbefalte valg for {name} du ikke bruker: {count}", text, "Se innstillinger", page));
         }
+    }
+
+    static Task OpenStorage()
+    {
+        Shell.Start("ms-settings:storagesense");
+        return Task.CompletedTask;
     }
 
     async Task ReviewChangedAsync()

@@ -1,0 +1,32 @@
+<UserControl x:Class="PCRydder.Pages.MyPcPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,14,14">
+            <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Kopier alt" IsEnabled="False" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center" Click="CopyClick"/>
+            <StackPanel>
+                <TextBlock Text="Min PC" Style="{StaticResource Title}" Margin="0,0,0,4"/>
+                <TextBlock x:Name="Status" Style="{StaticResource Muted}" Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+        </DockPanel>
+        <ProgressBar x:Name="Busy" DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,14,6"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ItemsControl x:Name="List" Margin="0,0,14,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="20" Width="22" VerticalAlignment="Center" Margin="2,0,16,0"/>
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Kind}" Style="{StaticResource Muted}" Width="110" VerticalAlignment="Center"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Details}" Style="{StaticResource Muted}" Visibility="{Binding DetailsVisibility}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
