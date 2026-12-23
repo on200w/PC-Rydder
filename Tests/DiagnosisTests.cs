@@ -32,6 +32,32 @@ public class ChecksTests
     public void Versjon(int build, string edition, Severity expected) =>
         Assert.Equal(expected, Assert.Single(Version(build, 1, edition, Now)).Severity);
 
+    [Theory]
+    [InlineData(1, 0x4004F401, null, Severity.Ok, "gyldig")]
+    [InlineData(5, 0xC004F213, null, Severity.Warning, "hovedkort")]
+    [InlineData(5, 0xC004F074, null, Severity.Warning, "jobb eller skole")]
+    [InlineData(5, 0xC004F034, "[4.0] Core OEM:DM", Severity.Warning, "Windows Home, men Windows Pro")]
+    [InlineData(5, 0xC004F034, "[4.0] Professional OEM:DM", Severity.Warning, "ligger i hovedkortet")]
+    [InlineData(null, 0, null, Severity.Warning, "ikke lagt inn")]
+    [InlineData(5, 0xC004F213, "", Severity.Warning, "hovedkort")]
+    [InlineData(2, 0, null, Severity.Info, "aktiveringssiden")]
+    [InlineData(9, 0, null, Severity.Unknown, "ikke kjenner")]
+    public void Aktivering(int? status, long reason, string? boardKey, Severity expected, string text)
+    {
+        var f = Assert.Single(Activation(new(status, reason, boardKey), "Professional"));
+        Assert.Equal(expected, f.Severity);
+        Assert.Contains(text, f.Text);
+        Assert.Equal(expected == Severity.Ok ? Fix.None : Fix.Activation, f.Fix);
+    }
+
+    [Fact]
+    public async Task Aktivering_kan_leses_på_denne_PCen()
+    {
+        var f = Assert.Single(await All.Single(c => c.Id == "aktivering").Run(default));
+        Assert.StartsWith("aktivering", f.Id);
+        Assert.DoesNotMatch("[A-Z0-9]{5}-[A-Z0-9]{5}", f.Text + f.Details); // aldri en produktnøkkel
+    }
+
     static UpdateEntry Update(string title, int daysAgo, int result, uint code = 0) => new(title, Now.AddDays(-daysAgo), result, unchecked((int)code));
 
     [Fact]

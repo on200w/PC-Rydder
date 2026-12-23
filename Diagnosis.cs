@@ -13,7 +13,7 @@ public enum Severity { Ok, Info, Unknown, Warning, Critical }
 public enum Fix
 {
     None, RepairSystem, RepairDisk, FlushDns, ResetWinsock, ClearUpdateCache, // reparasjoner i Repairs.All
-    Admin, FreeSpace, WindowsUpdate, StoreUpdates, Devices, Reliability, Services, Network, MemoryTest,
+    Admin, FreeSpace, WindowsUpdate, StoreUpdates, Devices, Reliability, Services, Network, MemoryTest, Activation,
 }
 
 /// <summary>Id er lik fra gang til gang for samme problem, slik at skanninger kan sammenlignes.</summary>

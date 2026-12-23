@@ -44,7 +44,7 @@ public static class MyPc
             Slots = $(try { [int](Get-CimInstance Win32_PhysicalMemoryArray | Measure-Object MemoryDevices -Sum).Sum } catch { 0 })
             Boards = Get-Part { Get-CimInstance Win32_BaseBoard | ForEach-Object { @{ Maker = $_.Manufacturer; Model = $_.Product } } }
             Computers = Get-Part { Get-CimInstance Win32_ComputerSystem | ForEach-Object { @{ Maker = $_.Manufacturer; Model = $_.Model } } }
-            Bios = Get-Part { Get-CimInstance Win32_BIOS | ForEach-Object { @{ Version = $_.SMBIOSBIOSVersion; Date = $(if ($_.ReleaseDate) { $_.ReleaseDate.ToUniversalTime().ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture) }) } } }
+            Bios = Get-Part { Get-CimInstance Win32_BIOS | ForEach-Object { @{ Version = $_.SMBIOSBIOSVersion; Date = $(if ($_.ReleaseDate) { $_.ReleaseDate.ToUniversalTime().ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture) } else { $null }) } } }
             Disks = Get-Part { Get-CimInstance MSFT_PhysicalDisk -Namespace root\Microsoft\Windows\Storage | Sort-Object { [int]$_.DeviceId } | ForEach-Object { @{ Name = $_.FriendlyName; Media = $_.MediaType; Bus = $_.BusType; Size = $_.Size } } }
             Windows = Get-Part {
                 $v = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'

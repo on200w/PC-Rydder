@@ -24,6 +24,7 @@ public record FindingRow(Finding Finding)
         Fix.Services => "Åpne tjenester",
         Fix.Network => "Åpne nettverk",
         Fix.WindowsUpdate => "Åpne oppdatering",
+        Fix.Activation => "Åpne aktivering",
         _ => "",
     };
     public Visibility DetailsVisibility => Finding.Details is null ? Visibility.Collapsed : Visibility.Visible;
@@ -152,6 +153,7 @@ public partial class DiagnosePage : UserControl
             case Fix.Services: Shell.Start("services.msc"); break;
             case Fix.Network: Shell.Start("ms-settings:network"); break;
             case Fix.WindowsUpdate: Shell.Start("ms-settings:windowsupdate"); break;
+            case Fix.Activation: Shell.Start("ms-settings:activation"); break;
             default:
                 if (Repairs.All.FirstOrDefault(r => r.Id == fix) is not { } repair) break;
                 window.GoTo(PageId.Repair);

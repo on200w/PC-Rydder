@@ -36,7 +36,7 @@ Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-op
 
 ### Helsesjekken
 
-Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
+Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
 
 - Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
 - Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte.

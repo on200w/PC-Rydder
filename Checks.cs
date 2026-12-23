@@ -3,7 +3,9 @@ using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.Win32;
 
@@ -26,6 +28,7 @@ public static class Checks
     [
         new("diskplass", "Diskplass", _ => Done(Space(SystemInfo.GetDisks(), Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\')))),
         new("versjon", "Windows-versjon", _ => Done(ReadVersion())),
+        new("aktivering", "Windows-aktivering", c => Done(ReadActivation(c))),
         new("oppdatering", "Windows Update", c => Done(ReadUpdates(c))),
         new("systemfiler", "Systemfiler", c => Done(ReadSystemFiles(c))),
         new("hendelser", "Krasj og feil", c => Done(Events(ReadEvents(c)))),
@@ -107,6 +110,88 @@ public static class Checks
             return [new("versjon-utgår", $"Windows 11 {v.Name} mister snart støtten", $"Du får sikkerhetsoppdateringer til {date}. Oppgrader før det.", Severity.Warning, details, Fix.WindowsUpdate)];
         return [new("versjon", $"Windows 11 {v.Name} er støttet", $"Du får sikkerhetsoppdateringer til {date}.", Severity.Ok, details)];
     }
+
+    // Aktivering
+
+    /// <summary>Status er LicenseStatus fra Windows, eller null når ingen nøkkel er installert. BoardKey beskriver nøkkelen i hovedkortet, for eksempel «[4.0] Core OEM:DM». Null når den ikke finnes, tom når den ikke kunne leses.</summary>
+    public record License(int? Status, long Reason, string? BoardKey);
+
+    /// <summary>State: 0 = gyldig lisens.</summary>
+    [DllImport("slwga.dll")]
+    static extern int SLIsGenuineLocal(in Guid application, out int state, nint reserved);
+
+    // Når flere spør samtidig, kan Windows svare tomt eller «Ingen tilgang». Derfor prøves det på nytt, ellers kunne en gyldig lisens sett ut til å mangle.
+    // Selve nøkkelen hentes aldri ut av PowerShell, bare utgaven den gjelder for. ESU-lisenser er tillegg og sier ikke om Windows er aktivert.
+    static List<Finding> ReadActivation(CancellationToken cancel)
+    {
+        var license = Query<License>("""
+            & {
+                $app = "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f'"
+                foreach ($try in 1..4) {
+                    $p = Get-CimInstance SoftwareLicensingProduct -Filter "$app AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue |
+                        Where-Object { -not $_.LicenseIsAddon } | Sort-Object { $_.LicenseStatus -ne 1 } | Select-Object -First 1
+                    if ($p) { break }
+                    Start-Sleep -Milliseconds 700
+                }
+                $board = $null
+                if (-not $p -or $p.LicenseStatus -ne 1) {
+                    $board = ''
+                    foreach ($try in 1..5) {
+                        try {
+                            $s = Get-CimInstance SoftwareLicensingService
+                            $board = if ($s.OA3xOriginalProductKey) { [string]$s.OA3xOriginalProductKeyDescription } else { $null }
+                            break
+                        } catch { Start-Sleep -Milliseconds 700 }
+                    }
+                }
+                [pscustomobject]@{
+                    Status = $(if ($p) { [int]$p.LicenseStatus } else { $null })
+                    Reason = $(if ($p) { [long]$p.LicenseStatusReason } else { 0 })
+                    BoardKey = $board
+                }
+            }
+            """, cancel).Single();
+        // Fant spørringen ingen lisens, må Windows selv være enig før vi sier at den mangler
+        if (license.Status is null && (SLIsGenuineLocal(new("55c92734-d682-4d71-983e-d6ec3f16059f"), out var state, 0) != 0 || state == 0))
+            throw new IOException("Windows svarte ikke på spørsmålet om lisens. Ta helsesjekken på nytt om litt.");
+        using var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        return Activation(license, k?.GetValue("EditionID") as string ?? "");
+    }
+
+    public static List<Finding> Activation(License license, string edition)
+    {
+        if (license.Status == 1) return [new("aktivering", "Windows er aktivert", "Lisensen er gyldig.", Severity.Ok)];
+        if (license.Status is < 0 or > 6)
+            return [new("aktivering-ukjent", "Windows-aktivering: ukjent tilstand", "Windows ga et svar PC-Vaktmester ikke kjenner.", Severity.Unknown, $"Status {license.Status}", Fix.Activation)];
+
+        var why = license.Reason switch
+        {
+            0xC004F213 or 0xC004F00F => "Det skjer ofte etter bytte av hovedkort. Velg «Feilsøk» på aktiveringssiden og logg på med Microsoft-kontoen lisensen hører til.",
+            0xC004C008 => "Nøkkelen er trolig brukt på for mange PC-er. Har du flyttet den fra en annen PC, kan feilsøkingen på aktiveringssiden hjelpe.",
+            0xC004C003 => "Microsoft har sperret nøkkelen. Kontakt den du kjøpte den av.",
+            0xC004F074 => "Nøkkelen hører til en jobb eller skole, og Windows får ikke kontakt med serveren deres. Koble til nettverket der, eller spør IT-avdelingen.",
+            _ when license.Status is null => "Det er ikke lagt inn noen produktnøkkel.",
+            _ => "Åpne aktiveringssiden for å se hva som mangler.",
+        };
+        // Nøkkelen i hovedkortet er den mest nyttige opplysningen når den finnes
+        if (license.BoardKey is { Length: > 0 })
+        {
+            var board = Regex.Match(license.BoardKey, @"\]\s*(\w+)").Groups[1].Value;
+            why = board != "" && edition != "" && !board.Equals(edition, StringComparison.OrdinalIgnoreCase)
+                ? $"PC-en ble levert med lisens for {EditionName(board)}, men {EditionName(edition)} er installert. Derfor virker ikke lisensen."
+                : "PC-en ble levert med en Windows-lisens som ligger i hovedkortet. Velg «Feilsøk» på aktiveringssiden for å ta den i bruk.";
+        }
+        var details = (license.Status is { } s ? $"Status {s}" : "Ingen produktnøkkel") + (license.Reason != 0 ? $", kode 0x{license.Reason:X8}" : "")
+            + license.BoardKey switch { null => "\nIngen nøkkel funnet i hovedkortet", "" => "", _ => "\nNøkkel funnet i hovedkortet" };
+        return license.Status is 2 or 3 or 6
+            ? [new("aktivering-frist", "Windows må aktiveres snart", why, Severity.Info, details, Fix.Activation)]
+            : [new("aktivering-mangler", "Windows er ikke aktivert", why, Severity.Warning, details, Fix.Activation)];
+    }
+
+    static string EditionName(string edition) => edition switch
+    {
+        "Core" => "Windows Home", "CoreSingleLanguage" => "Windows Home Single Language", "Professional" => "Windows Pro", _ => "Windows " + edition,
+    };
 
     // Windows Update
 
