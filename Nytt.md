@@ -2,6 +2,9 @@
 
 Appen viser punktene her før brukeren oppdaterer. Skriv kort, og legg nyeste versjon øverst.
 
+## 3.12.1
+- Ny logo og nytt ikon: PC-en har blitt vaktmester, med caps og bart.
+
 ## 3.12.0
 - «Kom i gang» sjekker PC-en og gir deg en liste med forslag. Du velger selv hva som skal gjøres.
 - Du ser hva som er nytt før du oppdaterer.

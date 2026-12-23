@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- PC-skjerm med et rent glimt. Samme tegning brukes i appen og i app.ico -->
+    <!-- PC-skjerm som vaktmester, med caps og bart. Samme tegning brukes i appen og i app.ico -->
     <DrawingImage x:Key="Logo">
         <DrawingImage.Drawing>
             <DrawingGroup>
@@ -15,30 +15,43 @@
                         <RectangleGeometry Rect="0,0,256,256" RadiusX="58" RadiusY="58"/>
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
-                <GeometryDrawing>
-                    <GeometryDrawing.Pen>
-                        <Pen Brush="#CCFCFF" Thickness="16"/>
-                    </GeometryDrawing.Pen>
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="40,50,176,122" RadiusX="16" RadiusY="16"/>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
+                <!-- Skjerm og fot -->
                 <GeometryDrawing Brush="#CCFCFF">
                     <GeometryDrawing.Geometry>
                         <GeometryGroup FillRule="Nonzero">
-                            <RectangleGeometry Rect="116,172,24,26"/>
-                            <RectangleGeometry Rect="80,194,96,16" RadiusX="8" RadiusY="8"/>
+                            <RectangleGeometry Rect="36,84,184,120" RadiusX="22" RadiusY="22"/>
+                            <RectangleGeometry Rect="116,196,24,26"/>
+                            <RectangleGeometry Rect="80,214,96,16" RadiusX="8" RadiusY="8"/>
                         </GeometryGroup>
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
+                <GeometryDrawing Brush="#002B2F">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup FillRule="Nonzero">
+                            <RectangleGeometry Rect="52,96,152,92" RadiusX="10" RadiusY="10"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <!-- Øyne og bart -->
                 <GeometryDrawing Brush="#33F1FF">
                     <GeometryDrawing.Geometry>
                         <GeometryGroup FillRule="Nonzero">
-                            <PathGeometry Figures="M118,68 C122,98 131,107 161,111 C131,115 122,124 118,154 C114,124 105,115 75,111 C105,107 114,98 118,68 Z"/>
-                            <PathGeometry Figures="M172,72 C174,84 178,88 190,90 C178,92 174,96 172,108 C170,96 166,92 154,90 C166,88 170,84 172,72 Z"/>
+                            <EllipseGeometry Center="98,130" RadiusX="10" RadiusY="12"/>
+                            <EllipseGeometry Center="158,130" RadiusX="10" RadiusY="12"/>
                         </GeometryGroup>
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
+                <GeometryDrawing Brush="#CCFCFF" Geometry="M128,152 C116,140 96,142 84,160 C80,166 74,167 68,164 C74,182 108,186 128,168 C148,186 182,182 188,164 C182,167 176,166 172,160 C160,142 140,140 128,152 Z"/>
+                <!-- Caps med glimt -->
+                <GeometryDrawing Brush="#33F1FF" Geometry="M56,88 C56,42 88,22 128,22 C168,22 200,42 200,88 Z"/>
+                <GeometryDrawing Brush="#CCFCFF">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup FillRule="Nonzero">
+                            <RectangleGeometry Rect="28,82,200,20" RadiusX="10" RadiusY="10"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#00474D" Geometry="M128,34 C131,49 136,54 151,57 C136,60 131,65 128,80 C125,65 120,60 105,57 C120,54 125,49 128,34 Z"/>
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>
