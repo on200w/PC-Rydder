@@ -25,6 +25,8 @@ public record FindingRow(Finding Finding)
         Fix.Network => "Åpne nettverk",
         Fix.WindowsUpdate => "Åpne oppdatering",
         Fix.Activation => "Åpne aktivering",
+        Fix.Antivirus or Fix.Firewall or Fix.DeviceSecurity => "Åpne sikkerhet",
+        Fix.Encryption => "Åpne kryptering",
         _ => "",
     };
     public Visibility DetailsVisibility => Finding.Details is null ? Visibility.Collapsed : Visibility.Visible;
@@ -154,6 +156,10 @@ public partial class DiagnosePage : UserControl
             case Fix.Network: Shell.Start("ms-settings:network"); break;
             case Fix.WindowsUpdate: Shell.Start("ms-settings:windowsupdate"); break;
             case Fix.Activation: Shell.Start("ms-settings:activation"); break;
+            case Fix.Antivirus: Shell.Start("windowsdefender://threat"); break;
+            case Fix.Firewall: Shell.Start("windowsdefender://network"); break;
+            case Fix.DeviceSecurity: Shell.Start("windowsdefender://devicesecurity"); break;
+            case Fix.Encryption: Shell.Start("ms-settings:deviceencryption"); break;
             default:
                 if (Repairs.All.FirstOrDefault(r => r.Id == fix) is not { } repair) break;
                 window.GoTo(PageId.Repair);

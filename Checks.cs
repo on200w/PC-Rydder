@@ -29,6 +29,10 @@ public static class Checks
         new("diskplass", "Diskplass", _ => Done(Space(SystemInfo.GetDisks(), Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\')))),
         new("versjon", "Windows-versjon", _ => Done(ReadVersion())),
         new("aktivering", "Windows-aktivering", c => Done(ReadActivation(c))),
+        new("virus", "Virusbeskyttelse", c => Done(ReadAntivirus(c))),
+        new("brannmur", "Brannmur", _ => Done(Firewall(ReadHealth(FirewallProvider)))),
+        new("secureboot", "Secure Boot", _ => Done(ReadSecureBoot())),
+        new("kryptering", "Kryptering", c => Done(ReadEncryption(c))),
         new("oppdatering", "Windows Update", c => Done(ReadUpdates(c))),
         new("systemfiler", "Systemfiler", c => Done(ReadSystemFiles(c))),
         new("hendelser", "Krasj og feil", c => Done(Events(ReadEvents(c)))),
@@ -192,6 +196,109 @@ public static class Checks
     {
         "Core" => "Windows Home", "CoreSingleLanguage" => "Windows Home Single Language", "Professional" => "Windows Pro", _ => "Windows " + edition,
     };
+
+    // Sikkerhet
+
+    /// <summary>Samlet vurdering fra Windows Sikkerhet. Regner også med programmer fra andre enn Microsoft.</summary>
+    public enum Health { Good, NotMonitored, Poor, Snoozed, Unavailable }
+
+    const int FirewallProvider = 1, AntivirusProvider = 4;
+
+    [DllImport("wscapi.dll")]
+    static extern int WscGetSecurityProviderHealth(int providers, out int health);
+
+    static Health ReadHealth(int provider) =>
+        WscGetSecurityProviderHealth(provider, out var h) == 0 && h is >= 0 and <= 3 ? (Health)h : Health.Unavailable;
+
+    /// <summary>Tilstanden til Microsoft Defender. Age er alderen på virusdefinisjonene i dager. Null betyr at Windows ikke svarte.</summary>
+    public record Defender(bool? RealTime, long? Age, bool? Tamper);
+    /// <summary>Others er virusprogrammer fra andre enn Microsoft.</summary>
+    public record Protection(string[] Others, Defender? Defender);
+
+    static List<Finding> ReadAntivirus(CancellationToken cancel) => Antivirus(ReadHealth(AntivirusProvider), Query<Protection>("""
+        & {
+            $d = Get-CimInstance MSFT_MpComputerStatus -Namespace root/Microsoft/Windows/Defender -ErrorAction SilentlyContinue
+            [pscustomobject]@{
+                Others = @(Get-CimInstance AntiVirusProduct -Namespace root/SecurityCenter2 -ErrorAction SilentlyContinue |
+                    Where-Object { $_.displayName -notlike '*Defender*' } | ForEach-Object { [string]$_.displayName } | Sort-Object -Unique)
+                Defender = $(if ($d) { [pscustomobject]@{ RealTime = $d.RealTimeProtectionEnabled; Age = $d.AntivirusSignatureAge; Tamper = $d.IsTamperProtected } } else { $null })
+            }
+        }
+        """, cancel).Single());
+
+    public static List<Finding> Antivirus(Health health, Protection p)
+    {
+        const int OldAfter = 7;
+        var defender = p.Defender?.RealTime == true;
+        var details = string.Join("\n", new[]
+        {
+            p.Others.Length > 0 ? "Andre virusprogrammer: " + string.Join(", ", p.Others) : null,
+            p.Defender?.RealTime is { } on ? $"Microsoft Defender: {(on ? "på" : "av")}" : null,
+            defender && p.Defender!.Age is >= 0 and < 10000 ? $"Virusdefinisjonene er {(p.Defender.Age == 1 ? "1 dag" : $"{p.Defender.Age} dager")} gamle" : null,
+        }.OfType<string>());
+
+        if (defender && p.Defender!.Age > OldAfter)
+            return [new("virus-gammel", "Virusbeskyttelsen er utdatert", "Den kjenner ikke igjen de nyeste truslene. Se etter oppdateringer under «Virus- og trusselbeskyttelse».", Severity.Warning, details, Fix.Antivirus)];
+        // Defender kan svare for seg selv når Windows Sikkerhet ikke gjør det
+        if (health == Health.Good || (defender && (health is Health.NotMonitored or Health.Unavailable)))
+        {
+            var list = new List<Finding> { new("virus", "Virusbeskyttelsen er på", "Windows melder at PC-en er beskyttet mot virus.", Severity.Ok, details) };
+            if (defender && p.Defender!.Tamper == false)
+                list.Add(new("virus-manipulering", "Manipuleringsbeskyttelse er av", "Den hindrer at skadelige programmer slår av virusbeskyttelsen. Slå den på under innstillingene for virusbeskyttelse.", Severity.Info, null, Fix.Antivirus));
+            return list;
+        }
+        return health switch
+        {
+            Health.Snoozed => [new("virus-pause", "Virusbeskyttelsen er satt på pause", "PC-en er ikke beskyttet akkurat nå. Slå beskyttelsen på igjen.", Severity.Warning, details, Fix.Antivirus)],
+            Health.Poor when defender => [new("virus-varsel", "Virusbeskyttelsen trenger tilsyn", "Åpne Windows Sikkerhet for å se hva som er galt.", Severity.Warning, details, Fix.Antivirus)],
+            Health.Poor when p.Others.Length > 0 => [new("virus-av", "Virusbeskyttelsen virker ikke som den skal", $"{string.Join(" og ", p.Others)} kan være slått av, utløpt eller utdatert. Åpne programmet, eller avinstaller det for å bruke Microsoft Defender.", Severity.Critical, details, Fix.Antivirus)],
+            Health.Poor => [new("virus-av", "PC-en mangler virusbeskyttelse", "Slå på Microsoft Defender i Windows Sikkerhet. Det er gratis og følger med Windows.", Severity.Critical, details, Fix.Antivirus)],
+            _ => [new("virus-ukjent", "Virusbeskyttelse: ukjent", "Windows oppgir ikke om PC-en er beskyttet.", Severity.Unknown, details == "" ? null : details, Fix.Antivirus)],
+        };
+    }
+
+    public static List<Finding> Firewall(Health health) => health switch
+    {
+        Health.Good => [new("brannmur", "Brannmuren er på", "Den stopper uønskede tilkoblinger fra nettverket.", Severity.Ok)],
+        Health.Poor or Health.Snoozed => [new("brannmur-av", "Brannmuren er av", "Andre på nettverket kan lettere nå PC-en. Slå den på for alle nettverkstyper.", Severity.Warning, null, Fix.Firewall)],
+        _ => [new("brannmur-ukjent", "Brannmur: ukjent", "Windows oppgir ikke om brannmuren er på.", Severity.Unknown, null, Fix.Firewall)],
+    };
+
+    static List<Finding> ReadSecureBoot()
+    {
+        using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
+        return SecureBoot(k?.GetValue("UEFISecureBootEnabled") as int?);
+    }
+
+    public static List<Finding> SecureBoot(int? enabled) => enabled switch
+    {
+        1 => [new("secureboot", "Secure Boot er på", "Det hindrer at skadelige programmer starter før Windows.", Severity.Ok)],
+        // Endres oppstarten på en kryptert PC, ber Windows om gjenopprettingsnøkkelen
+        0 => [new("secureboot-av", "Secure Boot er av", "Det beskytter PC-en før Windows starter, og noen spill krever det. Det slås på i BIOS/UEFI. Er disken kryptert, må du ha gjenopprettingsnøkkelen klar først.", Severity.Info, null, Fix.DeviceSecurity)],
+        _ => [new("secureboot-ukjent", "Secure Boot: ukjent", "Windows oppgir ikke tilstanden. Det kan bety at PC-en starter på den gamle måten, uten UEFI.", Severity.Unknown, null, Fix.DeviceSecurity)],
+    };
+
+    /// <summary>Tallet Utforsker bruker for BitLocker. Det kan leses uten administrator.</summary>
+    record Volume(int? State);
+
+    static List<Finding> ReadEncryption(CancellationToken cancel) => Encryption(Query<Volume>(
+        "[pscustomobject]@{ State = (New-Object -ComObject Shell.Application).NameSpace($env:SystemDrive).Self.ExtendedProperty('System.Volume.BitLockerProtection') }", cancel).Single().State);
+
+    public static List<Finding> Encryption(int? state)
+    {
+        const string Key = "Lagre gjenopprettingsnøkkelen et annet sted enn på denne PC-en. Uten den kan du miste alle filene hvis Windows ber om den.";
+        const string Where = "Har du logget på med Microsoft-konto, ligger nøkkelen ofte på account.microsoft.com/devices/recoverykey";
+        return state switch
+        {
+            1 => [new("kryptering", "Windows-disken er kryptert", Key, Severity.Ok, Where)],
+            2 or 7 => [new("kryptering-av", "Windows-disken er ikke kryptert", "Blir PC-en stjålet, kan andre lese filene dine. Det er viktigst på en bærbar PC. Slår du på kryptering, må du ta vare på gjenopprettingsnøkkelen.", Severity.Info, null, Fix.Encryption)],
+            3 => [new("kryptering-pågår", "Windows-disken blir kryptert nå", "Du kan bruke PC-en som vanlig. " + Key, Severity.Info, Where, Fix.Encryption)],
+            4 => [new("kryptering-fjernes", "Krypteringen av Windows-disken blir fjernet nå", "Når det er ferdig, kan andre lese filene hvis PC-en blir stjålet.", Severity.Info, null, Fix.Encryption)],
+            5 => [new("kryptering-pause", "Krypteringen er satt på pause", "Disken er kryptert, men beskytter ikke filene akkurat nå. Det kan skyldes en oppdatering. Start PC-en på nytt, og slå den på igjen hvis det ikke hjelper.", Severity.Info, null, Fix.Encryption)],
+            8 => [new("kryptering-venter", "Krypteringen er ikke tatt i bruk", "Disken er klargjort for kryptering, men beskytter ikke filene ennå. Slår du den på, må du ta vare på gjenopprettingsnøkkelen.", Severity.Info, null, Fix.Encryption)],
+            _ => [new("kryptering-ukjent", "Kryptering: ukjent", "Windows oppgir ikke om disken er kryptert.", Severity.Unknown, state is null ? null : $"Kode {state}", Fix.Encryption)],
+        };
+    }
 
     // Windows Update
 

@@ -50,6 +50,69 @@ public class ChecksTests
         Assert.Equal(expected == Severity.Ok ? Fix.None : Fix.Activation, f.Fix);
     }
 
+    [Theory]
+    [InlineData(Health.Good, true, 0L, null, Severity.Ok, "virus")]
+    [InlineData(Health.Good, false, 0L, "Norton", Severity.Ok, "virus")]
+    [InlineData(Health.Good, null, null, "Norton", Severity.Ok, "virus")]
+    [InlineData(Health.Good, true, 30L, null, Severity.Warning, "virus-gammel")]
+    [InlineData(Health.Good, false, 30L, "Norton", Severity.Ok, "virus")]
+    [InlineData(Health.Unavailable, true, 0L, null, Severity.Ok, "virus")]
+    [InlineData(Health.Unavailable, false, 0L, null, Severity.Unknown, "virus-ukjent")]
+    [InlineData(Health.Unavailable, null, null, null, Severity.Unknown, "virus-ukjent")]
+    [InlineData(Health.Snoozed, true, 0L, null, Severity.Warning, "virus-pause")]
+    [InlineData(Health.Poor, true, 0L, null, Severity.Warning, "virus-varsel")]
+    [InlineData(Health.Poor, false, 0L, "Norton", Severity.Critical, "virus-av")]
+    [InlineData(Health.Poor, false, 0L, null, Severity.Critical, "virus-av")]
+    public void Virusbeskyttelse(Health health, bool? realTime, long? age, string? other, Severity expected, string id)
+    {
+        var f = Assert.Single(Antivirus(health, new(other is null ? [] : [other], realTime is null ? null : new(realTime, age, true))));
+        Assert.Equal((expected, id), (f.Severity, f.Id));
+    }
+
+    [Fact]
+    public void Manipuleringsbeskyttelse_av_er_bare_info()
+    {
+        var f = Antivirus(Health.Good, new([], new(true, 0, false)));
+        Assert.Equal([Severity.Ok, Severity.Info], f.Select(x => x.Severity));
+        Assert.Single(Antivirus(Health.Good, new(["Norton"], new(false, 0, false)))); // gjelder ikke når et annet program er i bruk
+    }
+
+    [Theory]
+    [InlineData(Health.Good, Severity.Ok)]
+    [InlineData(Health.Poor, Severity.Warning)]
+    [InlineData(Health.Snoozed, Severity.Warning)]
+    [InlineData(Health.NotMonitored, Severity.Unknown)]
+    [InlineData(Health.Unavailable, Severity.Unknown)]
+    public void Brannmur(Health health, Severity expected) => Assert.Equal(expected, Assert.Single(Firewall(health)).Severity);
+
+    [Theory]
+    [InlineData(1, Severity.Ok)]
+    [InlineData(0, Severity.Info)]
+    [InlineData(null, Severity.Unknown)]
+    public void Sikker_oppstart(int? enabled, Severity expected) => Assert.Equal(expected, Assert.Single(SecureBoot(enabled)).Severity);
+
+    [Theory]
+    [InlineData(1, Severity.Ok, "gjenopprettingsnøkkelen")]
+    [InlineData(2, Severity.Info, "stjålet")]
+    [InlineData(5, Severity.Info, "ikke filene akkurat nå")]
+    [InlineData(8, Severity.Info, "ikke filene ennå")]
+    [InlineData(0, Severity.Unknown, "oppgir ikke")]
+    [InlineData(null, Severity.Unknown, "oppgir ikke")]
+    public void Kryptering(int? state, Severity expected, string text)
+    {
+        var f = Assert.Single(Encryption(state));
+        Assert.Equal(expected, f.Severity);
+        Assert.Contains(text, f.Text);
+    }
+
+    [Theory]
+    [InlineData("virus")]
+    [InlineData("brannmur")]
+    [InlineData("secureboot")]
+    [InlineData("kryptering")]
+    public async Task Sikkerhet_kan_leses_på_denne_PCen(string id) =>
+        Assert.All(await All.Single(c => c.Id == id).Run(default), f => Assert.StartsWith(id, f.Id));
+
     [Fact]
     public async Task Aktivering_kan_leses_på_denne_PCen()
     {
