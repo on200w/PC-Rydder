@@ -21,6 +21,9 @@
                     <Button x:Name="AdminButton" Content="Start som administrator" HorizontalAlignment="Stretch" Click="RestartAsAdmin"/>
                     <TextBlock x:Name="AdminText" Text="Kjører som administrator" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="CheckLine" Style="{StaticResource Muted}" HorizontalAlignment="Center">
+                        <Hyperlink x:Name="CheckLink" Foreground="{Binding Foreground, ElementName=VersionText}" Click="CheckClick" ToolTip="Se etter ny versjon nå"><Run x:Name="CheckText"/></Hyperlink>
+                    </TextBlock>
                 </StackPanel>
                 <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" Padding="0"
                          ItemContainerStyle="{StaticResource NavItem}" SelectionChanged="NavChanged"

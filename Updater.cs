@@ -12,7 +12,8 @@ public static class Updater
 {
     /// <summary>Første argument når den nye filen startes for å ta plassen til den gamle.</summary>
     public const string InstallArgument = "--oppdater";
-    const string Latest = "https://api.github.com/repos/on200w/PC-Vaktmester/releases/latest";
+    /// <summary>Lages av release.yml. En vanlig fil, fordi GitHubs API bare tillater 60 spørsmål i timen per nettadresse.</summary>
+    const string Latest = "https://github.com/on200w/PC-Vaktmester/releases/latest/download/oppdatering.json";
     const string Asset = "PC-Vaktmester.exe";
     static readonly HttpClient Http = CreateClient(new HttpClientHandler());
 
@@ -30,11 +31,13 @@ public static class Updater
         return http;
     }
 
-    /// <summary>Returnerer null hvis det ikke finnes noe nyere, eller hvis GitHub ikke kan nås.</summary>
-    public static async Task<Release?> CheckAsync()
+    public static Task<(bool Ok, Release? Newer)> CheckAsync() => CheckAsync(Http);
+
+    /// <summary>Ok er false hvis vi ikke fikk noe brukbart svar. Newer er null hvis det ikke finnes noe nyere.</summary>
+    public static async Task<(bool Ok, Release? Newer)> CheckAsync(HttpClient http)
     {
-        try { return Parse(await Http.GetStringAsync(Latest), Current); }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+        try { return (true, Parse(await http.GetStringAsync(Latest), Current)); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException) { return (false, null); }
     }
 
     public static Release? Parse(string json, Version current)

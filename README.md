@@ -43,7 +43,7 @@ Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, 
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 
-Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en. Når appen starter, kontakter den også `api.github.com` for å se etter ny versjon. Når du åpner Oppdateringer, henter Microsofts `winget` listen over nye programversjoner, og selve programmene lastes ned fra utgiverne.
+Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en. Når appen starter, kontakter den også `github.com` for å se etter ny versjon. Når du åpner Oppdateringer, henter Microsofts `winget` listen over nye programversjoner, og selve programmene lastes ned fra utgiverne.
 
 <details>
 <summary><b>Flere skjermbilder</b></summary>
@@ -77,7 +77,7 @@ Når du avinstallerer, beholdes sikkerhetskopien og loggene i `%LOCALAPPDATA%\PC
 
 ### Oppdatere
 
-Når appen starter, spør den GitHub om det finnes en ny versjon. Da får du en «Oppdater»-knapp nede til venstre. Ingenting lastes ned før du bekrefter, og filen kontrolleres mot kontrollsummen fra GitHub før den tas i bruk.
+Når appen starter, spør den GitHub om det finnes en ny versjon. Da får du en «Oppdater»-knapp nede til venstre. Du kan også trykke på teksten under versjonsnummeret for å sjekke på nytt. Ingenting lastes ned før du bekrefter, og filen kontrolleres mot kontrollsummen fra GitHub før den tas i bruk.
 
 Versjon 3.1 og eldre kan ikke oppdatere seg selv. Last ned den nye filen én gang, og bytt ut den gamle.
 

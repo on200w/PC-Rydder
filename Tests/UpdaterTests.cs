@@ -28,10 +28,20 @@ public class UpdaterTests
         Assert.Null(Updater.Parse(Json("v9.0.0", digest: "null"), new Version(3, 2, 0)));
     }
 
-    sealed class Fake(byte[] body) : HttpMessageHandler
+    sealed class Fake(byte[] body, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
+            Task.FromResult(new HttpResponseMessage(status) { Content = new ByteArrayContent(body) });
+    }
+
+    [Theory]
+    [InlineData("v99.0.0", HttpStatusCode.OK, true, true)]
+    [InlineData("v1.0.0", HttpStatusCode.OK, true, false)]
+    [InlineData("v99.0.0", HttpStatusCode.Forbidden, false, false)]
+    public async Task Skiller_mellom_nyeste_versjon_og_manglende_svar(string tag, HttpStatusCode status, bool ok, bool newer)
+    {
+        var result = await Updater.CheckAsync(Updater.CreateClient(new Fake(System.Text.Encoding.UTF8.GetBytes(Json(tag)), status)));
+        Assert.Equal((ok, newer), (result.Ok, result.Newer is not null));
     }
 
     [Theory]

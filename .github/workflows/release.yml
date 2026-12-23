@@ -45,4 +45,12 @@ jobs:
           MSYS2_ARG_CONV_EXCL='*' "$RUNNER_TEMP/innosetup/ISCC.exe" /Q "/DVersion=${tag#v}" installer.iss
       - name: Publiser
         if: steps.version.outputs.new == 'true'
-        run: gh release create "${{ steps.version.outputs.tag }}" publish/PC-Vaktmester.exe publish/PC-Vaktmester-Setup.exe --target "$GITHUB_SHA" --title "PC-Vaktmester ${{ steps.version.outputs.tag }}" --generate-notes
+        run: |
+          # Appen leser denne filen for å se etter ny versjon. Feltene er de samme som i GitHubs API.
+          tag="${{ steps.version.outputs.tag }}"
+          file=PC-Vaktmester.exe
+          sha=$(sha256sum < "publish/$file" | cut -d' ' -f1)
+          printf '{"tag_name":"%s","assets":[{"name":"%s","size":%s,"digest":"sha256:%s","browser_download_url":"%s"}]}\n' \
+            "$tag" "$file" "$(stat -c %s "publish/$file")" "$sha" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" > publish/oppdatering.json
+          cat publish/oppdatering.json
+          gh release create "$tag" publish/PC-Vaktmester.exe publish/PC-Vaktmester-Setup.exe publish/oppdatering.json --target "$GITHUB_SHA" --title "PC-Vaktmester $tag" --generate-notes

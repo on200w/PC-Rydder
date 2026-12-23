@@ -62,12 +62,21 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
+    [DllImport("uxtheme.dll")]
+    static extern int SetWindowThemeAttribute(IntPtr window, int type, ref TitleBarOptions options, int size);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct TitleBarOptions { public uint Flags, Mask; }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         if (SystemParameters.HighContrast || Background is not SolidColorBrush { Color: var c }) return;
         var color = c.R | c.G << 8 | c.B << 16;
         DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 35, ref color, sizeof(int)); // 35 = fargen på tittellinjen
+        // Logo og navn står rett under. Title og Icon beholdes, for oppgavelinjen og Alt+Tab bruker dem.
+        var options = new TitleBarOptions { Flags = 3, Mask = 3 }; // 1 = skjul teksten, 2 = skjul ikonet
+        SetWindowThemeAttribute(new WindowInteropHelper(this).Handle, 1, ref options, Marshal.SizeOf<TitleBarOptions>());
     }
 
     /// <summary>Navnet på reparasjonen eller programoppdateringen som pågår.</summary>
@@ -161,11 +170,18 @@ public partial class MainWindow : Window
     async Task CheckForUpdateAsync()
     {
         _ = Updater.CleanUpAsync();
-        update = await Updater.CheckAsync();
+        CheckLink.IsEnabled = false;
+        CheckText.Text = "Ser etter ny versjon …";
+        (var ok, update) = await Updater.CheckAsync();
+        CheckLink.IsEnabled = true;
+        CheckText.Text = ok ? "Du har nyeste versjon" : "Fikk ikke sjekket. Prøv igjen";
         if (update is null) return;
+        CheckLine.Visibility = Visibility.Collapsed;
         UpdateButton.Content = $"Oppdater til {update.Version}";
         UpdateButton.Visibility = Visibility.Visible;
     }
+
+    async void CheckClick(object sender, RoutedEventArgs e) => await CheckForUpdateAsync();
 
     async void UpdateClick(object sender, RoutedEventArgs e)
     {
