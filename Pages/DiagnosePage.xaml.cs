@@ -28,6 +28,7 @@ public record FindingRow(Finding Finding)
         Fix.Activation => "Åpne aktivering",
         Fix.Antivirus or Fix.Firewall or Fix.DeviceSecurity => "Åpne sikkerhet",
         Fix.Encryption => "Åpne kryptering",
+        Fix.InstalledApps => "Åpne apper",
         _ => "",
     };
     public Visibility DetailsVisibility => Finding.Details is null ? Visibility.Collapsed : Visibility.Visible;
@@ -161,6 +162,7 @@ public partial class DiagnosePage : UserControl
             case Fix.Firewall: Shell.Start("windowsdefender://network"); break;
             case Fix.DeviceSecurity: Shell.Start("windowsdefender://devicesecurity"); break;
             case Fix.Encryption: Shell.Start("ms-settings:deviceencryption"); break;
+            case Fix.InstalledApps: Shell.Start("ms-settings:appsfeatures"); break;
             default:
                 if (Repairs.All.FirstOrDefault(r => r.Id == fix) is not { } repair) break;
                 window.GoTo(PageId.Repair);
