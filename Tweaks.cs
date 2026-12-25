@@ -97,12 +97,37 @@ public class TweakStore(string folder)
     public static readonly TweakStore Default = new(AppData.Folder);
 
     string StateFile => Path.Combine(folder, "innstillinger.json");
+    string PreviousFile => Path.Combine(folder, "innstillinger.forrige.json");
     string OldBackup => Path.Combine(folder, "opprinnelig.json"); // fra versjon 2.0
+
+    bool usedPrevious;
+
+    /// <summary>Om den forrige versjonen av filen er tatt i bruk, fordi den nyeste er ødelagt eller borte.</summary>
+    public bool UsesPrevious()
+    {
+        TryLoad();
+        return usedPrevious;
+    }
+
+    /// <summary>Null hvis filen mangler eller innholdet er ødelagt. En låst fil gir feil, for den kan være helt fin.</summary>
+    static TweakState? Read(string file)
+    {
+        if (!File.Exists(file)) return null;
+        try { return JsonSerializer.Deserialize<TweakState>(File.ReadAllText(file)); }
+        catch (JsonException) { return null; }
+    }
 
     TweakState Load()
     {
-        if (File.Exists(StateFile))
-            return JsonSerializer.Deserialize<TweakState>(File.ReadAllText(StateFile)) ?? new();
+        if (Read(StateFile) is { } state) return state;
+        if (Read(PreviousFile) is { } previous)
+        {
+            usedPrevious = true;
+            return previous;
+        }
+        // Å begynne på nytt ville lagret dagens verdier som de opprinnelige
+        if (File.Exists(StateFile) || File.Exists(PreviousFile))
+            throw new IOException($"Sikkerhetskopien av innstillingene er ødelagt, så ingenting ble endret. Den ligger i {folder}.");
         return File.Exists(OldBackup)
             ? new() { Original = JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(OldBackup)) ?? [] }
             : new();
@@ -112,7 +137,12 @@ public class TweakStore(string folder)
     {
         Directory.CreateDirectory(folder);
         var temp = StateFile + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(state));
+        using (var stream = File.Create(temp))
+        {
+            JsonSerializer.Serialize(stream, state);
+            stream.Flush(flushToDisk: true); // ellers kan et strømbrudd ødelegge begge versjonene
+        }
+        if (Read(StateFile) is not null) File.Move(StateFile, PreviousFile, overwrite: true); // en ødelagt fil skal ikke erstatte en god
         File.Move(temp, StateFile, overwrite: true);
         File.Delete(OldBackup); // innholdet er nå med i StateFile
     }
