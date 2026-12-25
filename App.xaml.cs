@@ -28,12 +28,21 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        try { running = new Mutex(false, "PC-Vaktmester"); }
-        catch (UnauthorizedAccessException) { } // appen er alt åpen som administrator
+        ShowRunning(true);
         Updater.RegisterVersion(Environment.ProcessPath!, Updater.Current);
         // Med høy kontrast skal Windows bestemme fargene
         if (!SystemParameters.HighContrast)
             Resources.MergedDictionaries.Add(new() { Source = new("pack://application:,,,/Colors.xaml") });
         new MainWindow().Show();
+    }
+
+    /// <summary>Slås av mens appen oppdateres, ellers ber installasjonsprogrammet brukeren om å lukke den.</summary>
+    public static void ShowRunning(bool on)
+    {
+        running?.Dispose();
+        running = null;
+        if (!on) return;
+        try { running = new Mutex(false, "PC-Vaktmester"); }
+        catch (UnauthorizedAccessException) { } // appen er alt åpen som administrator
     }
 }

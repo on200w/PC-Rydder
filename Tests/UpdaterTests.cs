@@ -63,6 +63,44 @@ public class UpdaterTests
         Assert.Null(Updater.Parse(Json("v9.0.0", digest: "null"), new Version(3, 2, 0)));
     }
 
+    [Fact]
+    public void Installert_app_far_installasjonsprogrammet_og_de_andre_far_programfilen()
+    {
+        Assert.NotNull(Updater.Parse(Json("v9.0.0", asset: "PC-Vaktmester-Setup.exe"), new(3, 2, 0), setup: true));
+        Assert.Null(Updater.Parse(Json("v9.0.0"), new(3, 2, 0), setup: true));
+        Assert.Null(Updater.Parse(Json("v9.0.0", asset: "PC-Vaktmester-Setup.exe"), new(3, 2, 0)));
+
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var exe = Path.Combine(folder, "PC-Vaktmester.exe");
+            Assert.False(Updater.IsLooseInstall(exe, folder)); // bygget selv
+            File.WriteAllText(Path.Combine(folder, "unins000.exe"), "");
+            Assert.True(Updater.IsLooseInstall(exe, folder + Path.DirectorySeparatorChar));
+            Assert.False(Updater.IsLooseInstall(exe, Path.GetTempPath())); // installert som én fil av en eldre versjon
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public async Task Kontrollert_fil_kan_ikke_byttes_ut()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            var sha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
+            using (await Updater.OpenVerifiedAsync(file, sha))
+            {
+                Assert.Throws<IOException>(() => File.WriteAllText(file, "skadevare"));
+                Assert.Throws<IOException>(() => File.Delete(file));
+                Assert.Throws<IOException>(() => File.Move(file, file + ".flyttet"));
+            }
+            File.WriteAllText(file, "skadevare");
+            await Assert.ThrowsAsync<InvalidDataException>(() => Updater.OpenVerifiedAsync(file, sha));
+        }
+        finally { File.Delete(file); }
+    }
+
     sealed class Fake(byte[] body, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>

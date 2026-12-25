@@ -204,6 +204,19 @@ public partial class MainWindow : Window
         {
             var file = await Updater.DownloadAsync(update, new Progress<int>(p => UpdateButton.Content = $"Laster ned {p} %"));
             if (Running is { } job) await TellAsync("Vent litt", $"«{job}» er ikke ferdig ennå. Oppdater når den er ferdig.");
+            else if (Updater.UsesSetup)
+            {
+                UpdateButton.Content = "Installerer …";
+                Main.IsEnabled = false; // ingenting nytt skal startes når appen snart lukkes
+                App.ShowRunning(false);
+                try { await Updater.RunSetupAsync(file, update); }
+                finally
+                {
+                    App.ShowRunning(true);
+                    Main.IsEnabled = true;
+                }
+                await TellAsync("Ikke oppdatert", "Installasjonen ble avbrutt. Du har fortsatt den gamle versjonen.");
+            }
             else if (Updater.StartInstall(file)) { Close(); return; }
             else await TellAsync("Kunne ikke oppdatere", "Windows fikk ikke startet den nye versjonen.");
         }
@@ -212,7 +225,7 @@ public partial class MainWindow : Window
             await TellAsync("Kunne ikke oppdatere", "Appen får ikke lagre i mappen den ligger i." +
                 (IsAdmin ? "" : " Flytt den til for eksempel skrivebordet, eller start den som administrator."));
         }
-        catch (Exception error) when (error is System.Net.Http.HttpRequestException or OperationCanceledException or IOException)
+        catch (Exception error) when (error is System.Net.Http.HttpRequestException or OperationCanceledException or IOException or InvalidDataException or Win32Exception)
         {
             await TellAsync("Kunne ikke oppdatere", error is OperationCanceledException ? "Nedlastingen stoppet opp. Sjekk nettet og prøv igjen." : error.Message);
         }
