@@ -56,7 +56,8 @@ public partial class MainWindow : Window
         Nav.ItemsSource = entries;
         Nav.SelectedIndex = 0;
         // Omstart som administrator åpner siden brukeren kom fra
-        if (Environment.GetCommandLineArgs() is [_, var start, ..] && Enum.TryParse<PageId>(start, out var page) && Enum.IsDefined(page)) GoTo(page);
+        if (Environment.GetCommandLineArgs() is [_, nameof(GuidePage), ..]) ShowGuide();
+        else if (Environment.GetCommandLineArgs() is [_, var start, ..] && Enum.TryParse<PageId>(start, out var page) && Enum.IsDefined(page)) GoTo(page);
         else if (!Directory.Exists(AppData.Folder)) ShowGuide(); // første gang appen åpnes
     }
 
@@ -167,12 +168,13 @@ public partial class MainWindow : Window
         catch (Exception e) when (TweakStore.IsExpected(e)) { await TellAsync("Kunne ikke tilbakestille", e.Message); }
     }
 
-    void RestartAsAdmin(object sender, RoutedEventArgs e) => RestartAsAdmin(((NavEntry)Nav.SelectedItem).Id);
+    void RestartAsAdmin(object sender, RoutedEventArgs e) => RestartAsAdmin((Nav.SelectedItem as NavEntry)?.Id);
 
-    public async void RestartAsAdmin(PageId page)
+    /// <summary>Starter appen på nytt på samme side. Uten side åpnes veiledningen, som ikke står i menyen.</summary>
+    public async void RestartAsAdmin(PageId? page)
     {
         if (Running is { } job) await TellAsync("Vent litt", $"«{job}» er ikke ferdig ennå.");
-        else if (Shell.Start(Environment.ProcessPath!, page.ToString(), admin: true)) Close();
+        else if (Shell.Start(Environment.ProcessPath!, page?.ToString() ?? nameof(GuidePage), admin: true)) Close();
     }
 
     async Task CheckForUpdateAsync()

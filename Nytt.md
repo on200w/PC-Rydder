@@ -2,6 +2,12 @@
 
 Appen viser punktene her før brukeren oppdaterer. Skriv kort, og legg nyeste versjon øverst.
 
+## 3.13.0
+- Tre nye reparasjoner: tøm utskriftskøen, start lyden på nytt og start Bluetooth på nytt.
+- Helsesjekken har fått en svindelsjekk som finner kjente fjernstyringsprogrammer og spør om du kjenner dem igjen.
+- Når du oppdaterer flere programmer, ber appen om administratortillatelse én gang for alle.
+- «Start som administrator» virker nå også i «Kom i gang».
+
 ## 3.12.1
 - Ny logo og nytt ikon: PC-en har blitt vaktmester, med caps og bart.
 

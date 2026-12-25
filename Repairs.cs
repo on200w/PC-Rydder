@@ -52,7 +52,36 @@ public static class Repairs
         new(Fix.ResetWinsock, "\uE839", "Tilbakestill nettverkskomponenter", "Setter Winsock til standard når nettverket er tilkoblet, men ikke virker.",
             "PC-en må startes på nytt etterpå. VPN, brannmur og lignende programmer må kanskje installeres på nytt.", "Kan ikke angres.",
             [new("Tilbakestiller Winsock", System32("netsh.exe"), ["winsock", "reset"])], ["nettverk"], NeedsRestart: true),
+        new(Fix.ClearPrintQueue, "\uE749", "Tøm utskriftskøen", "Hjelper når en utskrift har satt seg fast, eller skriveren ikke svarer.",
+            "Alle utskrifter som venter på denne PC-en, slettes, uansett hvilken skriver de skal til. Du må skrive dem ut på nytt.", "Kan ikke angres.",
+            [new("Tømmer utskriftskøen", PowerShell.Exe, Restart("Spooler", "Spooler", """
+                $folder = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Print\Printers').DefaultSpoolDirectory
+                Get-ChildItem -LiteralPath $folder -File -Force | Where-Object Extension -in '.spl', '.shd' | Remove-Item -Force
+                """, "Utskriftskøen er tømt."), Encoding.UTF8)],
+            [], Afterwards: "Prøv å skrive ut på nytt. Virker det fortsatt ikke, slå skriveren av og på, og start PC-en på nytt."),
+        new(Fix.RestartAudio, "\uE767", "Start lyden på nytt", "Hjelper når lyden er borte eller hakker.",
+            "Lyden blir borte et øyeblikk. Programmer som spiller av eller tar opp lyd, må kanskje startes på nytt.", "Trenger ikke angres.",
+            [new("Starter lydtjenestene på nytt", PowerShell.Exe, Restart("AudioEndpointBuilder", "Audiosrv", "", "Lydtjenestene er startet på nytt."), Encoding.UTF8)],
+            [], Afterwards: "Er lyden fortsatt borte, sjekk at riktig høyttaler er valgt i lydinnstillingene, og start PC-en på nytt."),
+        new(Fix.RestartBluetooth, "\uE702", "Start Bluetooth på nytt", "Hjelper når en Bluetooth-enhet ikke vil koble til.",
+            "Trådløs mus, tastatur og hodetelefoner som bruker Bluetooth, kan miste kontakten et øyeblikk. Enhetene er fortsatt paret.", "Trenger ikke angres.",
+            [new("Starter Bluetooth-tjenesten på nytt", PowerShell.Exe, Restart("bthserv", "bthserv", "", "Bluetooth-tjenesten er startet på nytt."), Encoding.UTF8)],
+            [], Afterwards: "Slå enheten av og på. Virker den fortsatt ikke, fjern den i Bluetooth-innstillingene og par den på nytt."),
     ];
+
+    /// <summary>Stopper en tjeneste, kjører whileStopped og starter start igjen, også hvis noe feiler. Er tjenesten deaktivert, endres ingenting.</summary>
+    static string[] Restart(string stop, string start, string whileStopped, string done) => PowerShell.Arguments($$"""
+        $off = Get-Service {{stop}}, {{start}} | Where-Object StartType -eq Disabled | Select-Object -First 1
+        if ($off) { throw "Tjenesten «$($off.DisplayName)» er deaktivert. Slå den på under Tjenester i Windows og prøv igjen." }
+        $service = Get-Service {{stop}}
+        $names = @('{{start}}') + @($service.DependentServices | Where-Object Status -eq Running | ForEach-Object Name)
+        try {
+            Stop-Service {{stop}} -Force -NoWait
+            $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+            {{whileStopped}}
+        } finally { Start-Service $names }
+        '{{done}}'
+        """);
 
     /// <summary>Bare én reparasjon kan kjøre om gangen.</summary>
     public static Repair? Running { get; private set; }

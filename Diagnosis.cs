@@ -12,9 +12,9 @@ public enum Severity { Ok, Info, Unknown, Warning, Critical }
 /// <summary>Hva brukeren kan gjøre med et funn. En fast liste, slik at lagrede skanninger aldri kan starte noe annet.</summary>
 public enum Fix
 {
-    None, RepairSystem, RepairDisk, FlushDns, ResetWinsock, ClearUpdateCache, // reparasjoner i Repairs.All
+    None, RepairSystem, RepairDisk, FlushDns, ResetWinsock, ClearUpdateCache, ClearPrintQueue, RestartAudio, RestartBluetooth, // reparasjoner i Repairs.All
     Admin, FreeSpace, WindowsUpdate, StoreUpdates, Devices, Reliability, Services, Network, MemoryTest, Activation,
-    Antivirus, Firewall, DeviceSecurity, Encryption,
+    Antivirus, Firewall, DeviceSecurity, Encryption, InstalledApps,
 }
 
 /// <summary>Id er lik fra gang til gang for samme problem, slik at skanninger kan sammenlignes.</summary>

@@ -20,7 +20,7 @@
 | **Oversikt** | Se minne, diskplass og hva som bruker mest minne, og få forslag til forbedringer |
 | **Min PC** | Se prosessor, skjermkort, minne, hovedkort, disker og Windows-versjon, og kopiere alt når du trenger hjelp |
 | **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
-| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk, starte Utforsker på nytt og åpne nyttige Windows-verktøy |
+| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk, tømme utskriftskøen, starte lyd og Bluetooth på nytt, starte Utforsker på nytt og åpne nyttige Windows-verktøy |
 | **Oppdateringer** | Se hvilke programmer som har en ny versjon, og velg hvilke du vil oppdatere |
 | **Oppstart** | Slå av og på programmer som starter sammen med PC-en. Drivere, sikkerhetsprogrammer og Windows-deler ligger for seg selv, og du får en advarsel før de slås av |
 | **Fjern apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
@@ -36,11 +36,12 @@ Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-op
 
 ### Helsesjekken
 
-Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, virusbeskyttelse, brannmur, Secure Boot, kryptering, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
+Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, virusbeskyttelse, brannmur, Secure Boot, kryptering, fjernstyringsprogrammer, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
 
 - Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
+- Svindelsjekken finner kjente fjernstyringsprogrammer som svindlere ofte ber folk installere, for eksempel AnyDesk og TeamViewer. De har også vanlig bruk, så appen spør om du kjenner dem igjen og fjerner ingenting selv. Den ser hva som er installert eller kjører akkurat nå, ikke filer som bare ligger på disken, og ikke Hurtighjelp, som følger med Windows.
 - «Kom i gang» vises første gang du åpner appen. Den sjekker PC-en og gjør bare det du krysser av for. Du finner den igjen på Oversikt.
-- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
+- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte, bortsett fra ved utskrift, lyd og Bluetooth, der du må prøve selv. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 
@@ -120,7 +121,7 @@ Logg inn med din egen konto når Windows spør. Bruker du en annen konto, endres
 
 - Slettede filer kan ikke hentes tilbake. Du ser hva som slettes og hvor stort det er før du bekrefter.
 - Reparasjoner kan ikke angres. Appen forklarer hva som skjer før du bekrefter, og lagrer en logg.
-- Programoppdateringer kan ikke angres. Du ser hvilke programmer det gjelder før du bekrefter.
+- Programoppdateringer kan ikke angres. Du ser hvilke programmer det gjelder før du bekrefter. De installeres stille, og Windows spør om administratortillatelse én gang for alle. Noen få installasjonsprogrammer mangler stille modus og kan fortsatt vise egne vinduer.
 - Fjernede apper må installeres på nytt. De fleste finnes i Microsoft Store, men innhold som bare var lagret i appen, blir borte.
 - Slår du av Recall, kan øyeblikksbilder som alt er lagret, bli slettet.
 
