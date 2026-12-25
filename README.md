@@ -20,7 +20,7 @@
 | **Oversikt** | Se minne, diskplass og hva som bruker mest minne, og få forslag til forbedringer |
 | **Min PC** | Se prosessor, skjermkort, minne, hovedkort, disker og Windows-versjon, og kopiere alt når du trenger hjelp |
 | **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
-| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk, starte Utforsker på nytt og åpne nyttige Windows-verktøy |
+| **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk, tømme utskriftskøen, starte lyd og Bluetooth på nytt, starte Utforsker på nytt og åpne nyttige Windows-verktøy |
 | **Oppdateringer** | Se hvilke programmer som har en ny versjon, og velg hvilke du vil oppdatere |
 | **Oppstart** | Slå av og på programmer som starter sammen med PC-en. Drivere, sikkerhetsprogrammer og Windows-deler ligger for seg selv, og du får en advarsel før de slås av |
 | **Fjern apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
@@ -40,7 +40,7 @@ Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, 
 
 - Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
 - «Kom i gang» vises første gang du åpner appen. Den sjekker PC-en og gjør bare det du krysser av for. Du finner den igjen på Oversikt.
-- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
+- Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte, bortsett fra ved utskrift, lyd og Bluetooth, der du må prøve selv. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 

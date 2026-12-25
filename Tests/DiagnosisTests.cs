@@ -360,6 +360,33 @@ public class RepairTests
         finally { Directory.Delete(dir, true); }
     }
 
+    [Theory]
+    [InlineData("Manual", 0, "stopp Spooler,slett,start Spooler Fax,Utskriftskøen er tømt.")]
+    [InlineData("Disabled", 1, "Tjenesten «Utskriftskø» er deaktivert. Slå den på under Tjenester i Windows og prøv igjen.")]
+    public void Utskriftskoen_tommes_mens_tjenesten_er_stoppet(string startType, int exitCode, string expected)
+    {
+        var dir = Directory.CreateTempSubdirectory("pcrydder").FullName;
+        try
+        {
+            foreach (var name in new[] { "00002.SPL", "00002.SHD", "annet.txt" }) File.WriteAllText(Path.Combine(dir, name), "");
+            var script = System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(Repairs.All.Single(r => r.Id == Fix.ClearPrintQueue).Steps[0].Arguments[^1]));
+            // Funksjonene går foran de ekte kommandoene, så ingen tjenester røres
+            var (code, output, error) = PowerShell.Run($$"""
+                function Get-Service {
+                    [pscustomobject]@{ DisplayName = 'Utskriftskø'; StartType = '{{startType}}'; DependentServices = @([pscustomobject]@{ Name = 'Fax'; Status = 'Running' }) } |
+                        Add-Member ScriptMethod WaitForStatus { } -PassThru
+                }
+                function Stop-Service($Name, [switch]$Force, [switch]$NoWait) { "stopp $Name" }
+                function Start-Service($Name) { if (!(Get-ChildItem '{{dir}}' -Filter *.spl)) { 'slett' }; "start $Name" }
+                function Get-ItemProperty { [pscustomobject]@{ DefaultSpoolDirectory = '{{dir}}' } }
+                {{script}}
+                """);
+            Assert.Equal((exitCode, expected), (code, string.Join(",", (output + error).Split('\n', StringSplitOptions.TrimEntries))));
+            Assert.Equal(exitCode == 0 ? 1 : 3, Directory.GetFiles(dir).Length);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void Loggen_til_Windows_leses_mens_den_skrives()
     {
@@ -403,6 +430,7 @@ public class RepairTests
         Assert.Equal("Problemet er løst", Title(ok, Severity.Warning, Severity.Ok));
         Assert.Equal("Reparasjonen er ferdig", Title(ok, Severity.Warning, Severity.Unknown));
         Assert.Contains("vises fortsatt", Title(ok, Severity.Warning, Severity.Warning));
+        Assert.DoesNotContain("Før:", RepairPage.Describe(Repairs.All.Single(r => r.Id == Fix.RestartAudio), ok, new(DateTime.Now, true, []), new(DateTime.Now, true, [])).Text);
         Assert.Equal("Ikke alt gikk bra", Title(new([("a", 5, "")], null), Severity.Warning, Severity.Ok));
     }
 }
