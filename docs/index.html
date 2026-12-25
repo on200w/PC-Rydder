@@ -48,6 +48,10 @@ figure{margin:0}
 .pick p{color:var(--soft);margin-bottom:20px}
 .pick .btn{margin-top:auto;min-height:46px;padding:10px 18px;font-size:16px}
 .pick+.also{margin-top:28px}
+.also+.also{margin-top:16px}
+.pick .sha{margin:16px 0 0;font-size:14px}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+.sha code{color:var(--ink)}
 .alt{background:var(--panel)}
 .row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center}
 .row+.row{margin-top:clamp(48px,6vw,80px)}
@@ -88,7 +92,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-
         <a class="btn" href="https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester-Setup.exe">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 17h14"/></svg>
           Last ned PC-Vaktmester</a>
-        <p class="fine">Ca. 60 MB · Windows 11 (64-bit)<br>Vil du ikke installere? <a href="https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe">Last ned den portable versjonen</a>.</p>
+        <p class="fine"><span class="version">Nyeste versjon</span><br>Ca. 60 MB · Windows 11 (64-bit)<br>Vil du ikke installere? <a href="https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe">Last ned den portable versjonen</a>.</p>
       </div>
       <img class="shot" src="diagnose.png" width="1064" height="681" alt="Diagnose-siden i PC-Vaktmester viser to advarsler med knapper for å reparere. Innholdet er et eksempel.">
     </div>
@@ -105,13 +109,16 @@ footer .in{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-
         <h3>Installer</h3>
         <p>Passer for de fleste. Du får en snarvei i Start-menyen og kan avinstallere programmet i Windows-innstillingene. Krever ikke administrator.</p>
         <a class="btn" href="https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester-Setup.exe">Last ned installasjon</a>
+        <p class="sha" data-file="PC-Vaktmester-Setup.exe" hidden>SHA-256: <code></code></p>
       </div>
       <div>
         <h3>Portabel</h3>
         <p>Én fil som du åpner direkte, uten å installere. Legg den der du vil, for eksempel på skrivebordet eller en minnepinne.</p>
         <a class="btn quiet" href="https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe">Last ned portabel</a>
+        <p class="sha" data-file="PC-Vaktmester.exe" hidden>SHA-256: <code></code></p>
       </div>
     </div>
+    <p class="also"><span class="version">Nyeste versjon</span>. <a href="https://github.com/on200w/PC-Vaktmester/releases/latest">Se utgivelsen og kontrollsummene på GitHub</a>, eller <a href="#kontroller">les hvordan du kontrollerer filen</a>.</p>
     <p class="also">Når du åpner filen, kan Windows vise en blå advarsel fordi programmet er nytt og ikke har en digital signatur. Lastet du det ned herfra, kan du velge «Mer info» og deretter «Kjør likevel».</p>
   </div>
 </section>
@@ -152,6 +159,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-
   <div class="in">
     <h2>Vanlige spørsmål</h2>
     <div class="faq">
+      <details id="kontroller"><summary>Hvordan kontrollerer jeg filen jeg lastet ned?</summary><p>Åpne Terminal fra Start-menyen og lim inn <code>Get-FileHash "$HOME\Downloads\PC-Vaktmester-Setup.exe"</code>. Lastet du ned den portable versjonen, bytter du ut filnavnet med <code>PC-Vaktmester.exe</code>. Er koden under «Hash» lik SHA-256 ved nedlastingen, er filen den samme som ligger på GitHub.</p></details>
       <details><summary>Må jeg være administrator?</summary><p>Det meste virker uten. Reparasjoner og noen innstillinger krever det. Da trykker du «Start som administrator» nede til venstre i programmet.</p></details>
       <details><summary>Hvordan oppdaterer jeg?</summary><p>Når det finnes en ny versjon, får du en «Oppdater»-knapp nede til venstre i programmet. Har du versjon 3.1 eller eldre, må du laste ned den nye versjonen her én gang. Innstillingene og sikkerhetskopien din beholdes.</p></details>
       <details><summary>Kan jeg bytte mellom installert og portabel?</summary><p>Ja. Begge bruker de samme innstillingene og den samme sikkerhetskopien på PC-en, så du mister ingenting.</p></details>
@@ -160,13 +168,40 @@ footer .in{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-
     </div>
   </div>
 </section>
+
+<section id="kontakt">
+  <div class="in">
+    <h2>Hvem står bak?</h2>
+    <p class="lead">PC-Vaktmester lages av <a href="https://github.com/on200w">on200w på GitHub</a>. Kildekoden ligger åpent, så alle kan se hva programmet gjør.</p>
+    <p class="lead">Fant du en feil? Skriv hva du gjorde, hva som skjedde og hvilken versjon du bruker. Du trenger en GitHub-konto, og alle kan lese det du skriver, så ikke ta med personlige opplysninger.</p>
+    <p class="lead"><a class="btn quiet" href="https://github.com/on200w/PC-Vaktmester/issues/new">Meld en feil på GitHub</a></p>
+  </div>
+</section>
 </main>
 
 <footer>
   <div class="in">
     <span>PC-Vaktmester</span>
     <a href="https://github.com/on200w/PC-Vaktmester" style="color:#fff">Kildekode på GitHub</a>
+    <a href="https://github.com/on200w/PC-Vaktmester/issues/new" style="color:#fff">Meld en feil</a>
   </div>
 </footer>
+<script>
+// Henter fra nyeste utgivelse, som også er den nedlastingslenkene peker til. Svarer ikke GitHub, blir standardteksten og lenken stående.
+fetch("https://api.github.com/repos/on200w/PC-Vaktmester/releases/latest").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(release => {
+  const date = new Date(release.published_at).toLocaleDateString("nb-NO", {dateStyle: "long"});
+  for (const el of document.querySelectorAll(".version")) el.textContent = `Versjon ${release.tag_name.slice(1)}, gitt ut ${date}`;
+  for (const el of document.querySelectorAll(".sha")) {
+    const digest = release.assets.find(a => a.name === el.dataset.file)?.digest;
+    if (!digest?.startsWith("sha256:")) continue;
+    el.querySelector("code").textContent = digest.slice(7).toUpperCase(); // Store bokstaver, som i Get-FileHash
+    el.hidden = false;
+  }
+}).catch(e => console.warn("Fikk ikke hentet utgivelsen", e));
+// Åpner spørsmålet når noen følger lenken til det
+const openTarget = () => { const el = document.querySelector("details:target"); if (el) el.open = true; };
+addEventListener("hashchange", openTarget);
+openTarget();
+</script>
 </body>
 </html>
