@@ -110,6 +110,7 @@ public class ChecksTests
     [InlineData("brannmur")]
     [InlineData("secureboot")]
     [InlineData("kryptering")]
+    [InlineData("fjernstyring")]
     public async Task Sikkerhet_kan_leses_på_denne_PCen(string id) =>
         Assert.All(await All.Single(c => c.Id == id).Run(default), f => Assert.StartsWith(id, f.Id));
 
@@ -119,6 +120,19 @@ public class ChecksTests
         var f = Assert.Single(await All.Single(c => c.Id == "aktivering").Run(default));
         Assert.StartsWith("aktivering", f.Id);
         Assert.DoesNotMatch("[A-Z0-9]{5}-[A-Z0-9]{5}", f.Text + f.Details); // aldri en produktnøkkel
+    }
+
+    [Fact]
+    public void Fjernstyring()
+    {
+        Assert.Equal(Severity.Ok, Assert.Single(RemoteControl(["Google Chrome", "LogMeIn Hamachi"], [])).Severity);
+
+        var f = RemoteControl(["TeamViewer", "ScreenConnect Client (1a2b)"], [new("TeamViewer_Service", null), new("AnyDesk (1)", @"C:\Temp\AnyDesk (1).exe")]);
+        Assert.Equal(["fjernstyring:AnyDesk", "fjernstyring:TeamViewer", "fjernstyring:ScreenConnect"], f.Select(x => x.Id));
+        Assert.All(f, x => Assert.Equal(Severity.Warning, x.Severity));
+        Assert.Equal([Fix.None, Fix.InstalledApps, Fix.InstalledApps], f.Select(x => x.Fix)); // et program som ikke er installert, kan ikke avinstalleres
+        Assert.Contains(@"C:\Temp\AnyDesk (1).exe", f[0].Details);
+        Assert.Equal("Installert: TeamViewer\nKjører nå: TeamViewer_Service", f[1].Details);
     }
 
     static UpdateEntry Update(string title, int daysAgo, int result, uint code = 0) => new(title, Now.AddDays(-daysAgo), result, unchecked((int)code));

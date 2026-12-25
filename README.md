@@ -36,9 +36,10 @@ Har noe endret en innstilling etter at du valgte den, for eksempel en Windows-op
 
 ### Helsesjekken
 
-Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, virusbeskyttelse, brannmur, Secure Boot, kryptering, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
+Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, Windows-versjon, aktivering, virusbeskyttelse, brannmur, Secure Boot, kryptering, fjernstyringsprogrammer, Windows Update, systemfiler, krasj de siste 30 dagene, viktige tjenester, enheter, minne, batteri og nettverk.
 
 - Det som ikke kan leses, vises som «Ukjent», ikke som i orden. Systemfiler sjekkes bare når appen kjører som administrator.
+- Svindelsjekken finner kjente fjernstyringsprogrammer som svindlere ofte ber folk installere, for eksempel AnyDesk og TeamViewer. De har også vanlig bruk, så appen spør om du kjenner dem igjen og fjerner ingenting selv. Den ser hva som er installert eller kjører akkurat nå, ikke filer som bare ligger på disken, og ikke Hurtighjelp, som følger med Windows.
 - «Kom i gang» vises første gang du åpner appen. Den sjekker PC-en og gjør bare det du krysser av for. Du finner den igjen på Oversikt.
 - Reparasjoner starter aldri av seg selv. Etterpå kontrollerer appen om problemet er borte. Trykk «Vis detaljer» mens en reparasjon kjører for å følge med på hva Windows gjør.
 - De 20 siste helsesjekkene lagres på PC-en, så du ser hva som er løst siden sist.

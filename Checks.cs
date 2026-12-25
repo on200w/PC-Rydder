@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.Net;
 using System.Net.Http;
@@ -33,6 +35,7 @@ public static class Checks
         new("brannmur", "Brannmur", _ => Done(Firewall(ReadHealth(FirewallProvider)))),
         new("secureboot", "Secure Boot", _ => Done(ReadSecureBoot())),
         new("kryptering", "Kryptering", c => Done(ReadEncryption(c))),
+        new("fjernstyring", "Svindelsjekk", _ => Done(RemoteControl(ReadInstalled(), ReadRemoteTools()))),
         new("oppdatering", "Windows Update", c => Done(ReadUpdates(c))),
         new("systemfiler", "Systemfiler", c => Done(ReadSystemFiles(c))),
         new("hendelser", "Krasj og feil", c => Done(Events(ReadEvents(c)))),
@@ -301,6 +304,78 @@ public static class Checks
             8 => [new("kryptering-venter", "Krypteringen er ikke tatt i bruk", "Disken er klargjort for kryptering, men beskytter ikke filene ennå. Slår du den på, må du ta vare på gjenopprettingsnøkkelen.", Severity.Info, null, Fix.Encryption)],
             _ => [new("kryptering-ukjent", "Kryptering: ukjent", "Windows oppgir ikke om disken er kryptert.", Severity.Unknown, state is null ? null : $"Kode {state}", Fix.Encryption)],
         };
+    }
+
+    // Svindelsjekk
+
+    /// <summary>Fjernstyringsprogrammer svindlere ofte ber folk installere, og hva navnet på programmet eller prosessen starter med.</summary>
+    static readonly Dictionary<string, string[]> RemoteTools = new()
+    {
+        ["AnyDesk"] = ["AnyDesk"], ["TeamViewer"] = ["TeamViewer"], ["UltraViewer"] = ["UltraViewer"], ["RustDesk"] = ["RustDesk"],
+        ["HopToDesk"] = ["HopToDesk"], ["ScreenConnect"] = ["ScreenConnect", "ConnectWise Control"], ["Supremo"] = ["Supremo"],
+        ["AweSun"] = ["AweSun", "AweRay"], ["Zoho Assist"] = ["Zoho Assist", "ZA_Connect"], ["LogMeIn"] = ["LogMeIn Client", "LogMeIn Rescue", "LMI_Rescue"],
+        ["GoToAssist"] = ["GoToAssist"], ["Splashtop"] = ["Splashtop Streamer", "SRServer"], ["Remote Utilities"] = ["Remote Utilities", "rutserv"],
+        ["Iperius Remote"] = ["Iperius Remote", "IperiusRemote"], ["Ammyy Admin"] = ["Ammyy", "AA_v3"], ["AeroAdmin"] = ["AeroAdmin"],
+        ["Chrome Eksternt skrivebord"] = ["Chrome Remote Desktop", "remoting_host"],
+    };
+
+    static string? RemoteTool(string name) =>
+        RemoteTools.FirstOrDefault(t => t.Value.Any(v => name.StartsWith(v, StringComparison.OrdinalIgnoreCase))).Key;
+
+    /// <summary>Path er null når Windows ikke lar oss se hvor filen ligger.</summary>
+    public record RunningProgram(string Name, string? Path);
+
+    static List<string> ReadInstalled()
+    {
+        var names = new List<string>();
+        foreach (var (hive, view) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32), (RegistryHive.CurrentUser, RegistryView.Default) })
+        {
+            using var root = RegistryKey.OpenBaseKey(hive, view);
+            using var list = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+            foreach (var id in list?.GetSubKeyNames() ?? [])
+            {
+                using var program = list!.OpenSubKey(id);
+                if (program?.GetValue("DisplayName") is string name) names.Add(name);
+            }
+        }
+        return names;
+    }
+
+    // Svindlere bruker ofte utgaver som ikke installeres. De finnes bare blant programmene som kjører.
+    static List<RunningProgram> ReadRemoteTools()
+    {
+        var running = new List<RunningProgram>();
+        foreach (var p in Process.GetProcesses())
+        {
+            using (p)
+            {
+                if (RemoteTool(p.ProcessName) is null) continue;
+                string? path = null;
+                try { path = p.MainModule?.FileName; }
+                catch (Exception e) when (e is Win32Exception or InvalidOperationException) { } // kjører som en annen bruker, eller er alt avsluttet
+                running.Add(new(p.ProcessName, path));
+            }
+        }
+        return running;
+    }
+
+    public static List<Finding> RemoteControl(List<string> installed, List<RunningProgram> running)
+    {
+        const string Ask = "Slike programmer brukes til vanlig fjernhjelp, men også av svindlere. Er det du eller noen du stoler på som bruker det, er alt i orden. ";
+        const string Help = " Har en fremmed fått styre PC-en, koble den fra internett og ring banken din.";
+        var list = new List<Finding>();
+        foreach (var tool in RemoteTools.Keys)
+        {
+            var programs = installed.Where(n => RemoteTool(n) == tool).Distinct().ToList();
+            var processes = running.Where(r => RemoteTool(r.Name) == tool).ToList();
+            if (programs.Count + processes.Count == 0) continue;
+            var details = string.Join("\n", programs.Select(n => "Installert: " + n).Concat(processes.Select(r => "Kjører nå: " + (r.Path ?? r.Name)).Distinct()));
+            list.Add(programs.Count > 0
+                ? new("fjernstyring:" + tool, $"{tool} kan fjernstyre PC-en. Kjenner du det igjen?", Ask + "Hvis ikke, bør du avinstallere det." + Help, Severity.Warning, details, Fix.InstalledApps)
+                : new("fjernstyring:" + tool, $"{tool} kjører og kan fjernstyre PC-en. Kjenner du det igjen?", Ask + "Hvis ikke, bør du lukke det og slette filen. Den står under «Detaljer» når Windows oppgir den." + Help, Severity.Warning, details));
+        }
+        return list.Count > 0 ? list
+            : [new("fjernstyring", "Ingen kjente fjernstyringsprogrammer funnet", "Svindlere ber ofte folk installere slike programmer. Gi aldri en fremmed som ringer deg, tilgang til PC-en.", Severity.Ok, "Sjekken kjenner bare de vanligste: " + string.Join(", ", RemoteTools.Keys))];
     }
 
     // Windows Update
