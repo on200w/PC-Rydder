@@ -22,6 +22,12 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        if (e.Args is [AdminUpdates.Argument, var pipe])
+        {
+            Task.Run(() => AdminUpdates.ServeAsync(pipe, Programs.InstallAsync)).Wait();
+            Shutdown();
+            return;
+        }
         try { running = new Mutex(false, "PC-Vaktmester"); }
         catch (UnauthorizedAccessException) { } // appen er alt åpen som administrator
         Updater.RegisterVersion(Environment.ProcessPath!, Updater.Current);

@@ -120,7 +120,7 @@ Logg inn med din egen konto når Windows spør. Bruker du en annen konto, endres
 
 - Slettede filer kan ikke hentes tilbake. Du ser hva som slettes og hvor stort det er før du bekrefter.
 - Reparasjoner kan ikke angres. Appen forklarer hva som skjer før du bekrefter, og lagrer en logg.
-- Programoppdateringer kan ikke angres. Du ser hvilke programmer det gjelder før du bekrefter.
+- Programoppdateringer kan ikke angres. Du ser hvilke programmer det gjelder før du bekrefter. De installeres stille, og Windows spør om administratortillatelse én gang for alle. Noen få installasjonsprogrammer mangler stille modus og kan fortsatt vise egne vinduer.
 - Fjernede apper må installeres på nytt. De fleste finnes i Microsoft Store, men innhold som bare var lagret i appen, blir borte.
 - Slår du av Recall, kan øyeblikksbilder som alt er lagret, bli slettet.
 

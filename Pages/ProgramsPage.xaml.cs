@@ -87,7 +87,7 @@ public partial class ProgramsPage : UserControl
         var chosen = items.Where(i => i.Checked).Select(i => i.Program).ToList();
         if (MainWindow.Running is { } other) { await window.TellAsync("Vent litt", $"«{other}» er ikke ferdig ennå."); return; }
         var text = "Lagre arbeidet ditt og lukk programmene først. Noen installasjoner lukker programmet selv." +
-            (MainWindow.IsAdmin ? "" : " Windows kan spørre om tillatelse for hvert program.") +
+            (MainWindow.IsAdmin ? "" : " Trenger noen av dem administrator, spør Windows én gang for alle.") +
             " Du godtar lisensvilkårene til programmene, og en oppdatering kan ikke angres her.\n\n" +
             string.Join("\n", chosen.Select(p => $"•  {p.Name}: {p.Available}"));
         if (!await window.AskAsync(chosen.Count == 1 ? "Oppdatere programmet?" : $"Oppdatere {chosen.Count} programmer?", text, "Oppdater")) return;
@@ -96,12 +96,17 @@ public partial class ProgramsPage : UserControl
         var (done, restart, failed) = (0, new List<string>(), new List<string>());
         try
         {
+            SetBusy(true, "Klargjør oppdateringen...");
+            var (needAdmin, admin) = MainWindow.IsAdmin ? ([], null) : await Programs.PrepareAsync(chosen);
+            using var _ = admin;
             for (var i = 0; i < chosen.Count && !stop; i++)
             {
+                var elevate = needAdmin.Contains(chosen[i].Id);
+                if (elevate && admin is null) { failed.Add($"•  {chosen[i].Name}: Trenger tillatelse som administrator."); continue; }
                 SetBusy(true, $"Oppdaterer {chosen[i].Name}" + (chosen.Count > 1 ? $" ({i + 1} av {chosen.Count})..." : "..."));
                 try
                 {
-                    var (outcome, why) = await Programs.UpdateAsync(chosen[i]);
+                    var (outcome, why) = await Programs.UpdateAsync(chosen[i], elevate ? admin : null);
                     if (outcome == UpdateOutcome.Failed) { failed.Add($"•  {chosen[i].Name}: {why}"); continue; }
                     done++;
                     if (outcome == UpdateOutcome.NeedsRestart) restart.Add($"•  {chosen[i].Name}");
@@ -109,6 +114,7 @@ public partial class ProgramsPage : UserControl
                 catch (IOException error) { failed.Add($"•  {chosen[i].Name}: {error.Message}"); }
             }
         }
+        catch (IOException error) { failed.AddRange(chosen.Select(p => $"•  {p.Name}: {error.Message}")); } // winget mangler
         finally { updating = false; }
 
         var skipped = chosen.Count - done - failed.Count;

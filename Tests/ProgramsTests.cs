@@ -50,6 +50,34 @@ public class ProgramsTests
         Assert.Equal(cut, Programs.Complete(cut, []));
     }
 
+    [Fact]
+    public async Task Én_tillatelse_holder_for_flere_programmer()
+    {
+        var serving = Task.CompletedTask;
+        var (starts, installed) = (0, new List<string>());
+        using (var admin = await AdminUpdates.StartAsync(name =>
+        {
+            starts++;
+            serving = AdminUpdates.ServeAsync(name, id =>
+            {
+                installed.Add(id);
+                return id == "Uten.Winget" ? throw new IOException() : Task.FromResult(id == "I.Bruk" ? unchecked((int)0x8A150101) : 0);
+            });
+            return true;
+        }))
+        {
+            Assert.Equal(0, await admin!.InstallAsync("Firma.A"));
+            Assert.Equal(unchecked((int)0x8A150101), await admin.InstallAsync("I.Bruk"));
+            Assert.Equal(AdminUpdates.NoWinget, await admin.InstallAsync("Uten.Winget"));
+        }
+        await serving.WaitAsync(TimeSpan.FromSeconds(10)); // kopien avslutter når appen kobler fra
+        Assert.Equal(1, starts);
+        Assert.Equal(["Firma.A", "I.Bruk", "Uten.Winget"], installed);
+    }
+
+    [Fact]
+    public async Task Nei_til_tillatelsen_gir_ingen_kopi() => Assert.Null(await AdminUpdates.StartAsync(_ => false));
+
     [Theory]
     [InlineData(0x8A150101, "i bruk")]
     [InlineData(0x8A15010C, "avbrutt")]
