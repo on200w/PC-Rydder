@@ -109,7 +109,7 @@ dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -p:Publis
 
 ### Gi ut en ny versjon
 
-Skriv hva som er nytt i `Nytt.md`, øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger appen og installasjonsprogrammet (`installer.iss`, laget med [Inno Setup](https://jrsoftware.org/isinfo.php)) og legger begge ut som en utgivelse. Nettsiden peker alltid til den nyeste.
+Skriv hva som er nytt i `Nytt.md`, øk `<Version>` i `PCRydder.csproj` og push til `main`. GitHub Actions kjører testene, bygger appen og installasjonsprogrammet (`installer.iss`, laget med [Inno Setup](https://jrsoftware.org/isinfo.php)) og legger begge ut som en utgivelse. Nettsiden peker alltid til den nyeste, og henter versjon, dato og SHA-256 derfra.
 
 ### Administrator
 
