@@ -22,7 +22,7 @@ public partial class MainWindow : Window
 
     readonly Dictionary<PageId, UserControl> pages = [];
     TaskCompletionSource<bool>? dialog;
-    bool closeAnyway;
+    bool closeAnyway, toldPrevious;
     Release? update;
 
     public MainWindow()
@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         AdminText.Visibility = IsAdmin ? Visibility.Visible : Visibility.Collapsed;
         VersionText.Text = $"Versjon {Updater.Current}";
         Loaded += async (_, _) => await CheckForUpdateAsync();
+        Loaded += async (_, _) => await TellIfPreviousAsync();
         const string Fix = "Feilsøking", Software = "Programmer", System = "Windows";
         var entries = new ListCollectionView(new NavEntry[]
         {
@@ -142,9 +143,20 @@ public partial class MainWindow : Window
     public static string Describe(IEnumerable<(Tweak Tweak, bool On)> changes) =>
         string.Join("\n", changes.Select(c => $"•  {c.Tweak.Name}: {(c.On ? "slås på" : "slås av")}"));
 
+    /// <summary>Sier fra én gang hvis en eldre sikkerhetskopi av innstillingene er tatt i bruk.</summary>
+    async Task TellIfPreviousAsync()
+    {
+        if (toldPrevious || !TweakStore.Default.UsesPrevious()) return;
+        toldPrevious = true;
+        await TellAsync("Bruker en eldre sikkerhetskopi",
+            "Den nyeste sikkerhetskopien av innstillingene dine var ødelagt eller borte, så appen bruker den forrige. " +
+            "Det siste du endret eller tilbakestilte, kan mangle. Se over bryterne dine.");
+    }
+
     /// <summary>Gjør endringene og sier fra om dem som ikke gikk. En feil stopper ikke resten.</summary>
     public async Task ApplyAsync(IEnumerable<(Tweak Tweak, bool On)> changes)
     {
+        await TellIfPreviousAsync();
         var failed = new List<string>();
         foreach (var (tweak, on) in changes)
         {
@@ -157,6 +169,7 @@ public partial class MainWindow : Window
 
     public async Task RestoreAsync(IEnumerable<Tweak> tweaks)
     {
+        await TellIfPreviousAsync();
         try
         {
             var failed = TweakStore.Default.Restore(tweaks);
