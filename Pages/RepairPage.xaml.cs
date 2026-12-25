@@ -115,7 +115,7 @@ public partial class RepairPage : UserControl
             : before.Critical + before.Warnings > 0 && after.Unknown == 0 ? "Problemet er løst"
             : "Reparasjonen er ferdig";
         var text = string.Join("\n\n", result.Steps.Select(s => $"{s.Step}: {(s.ExitCode == 0 ? "fullført" : $"stoppet med kode {s.ExitCode}")}" + (s.LastLine == "" ? "" : $"\n«{s.LastLine}»")));
-        text += "\n\nFør: " + string.Join(", ", before.Findings.Select(f => f.Title)) + "\nEtter: " + string.Join(", ", after.Findings.Select(f => f.Title));
+        if (repair.Checks.Length > 0) text += "\n\nFør: " + string.Join(", ", before.Findings.Select(f => f.Title)) + "\nEtter: " + string.Join(", ", after.Findings.Select(f => f.Title));
         if (repair.NeedsRestart) text += "\n\nStart PC-en på nytt for å fullføre.";
         if (repair.Afterwards is not null) text += "\n\n" + repair.Afterwards;
         if (result.LogFile is null) text += "\n\nLoggen kunne ikke lagres.";

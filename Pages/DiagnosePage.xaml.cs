@@ -14,7 +14,8 @@ public record FindingRow(Finding Finding)
     public string DetailsName => "Detaljer om " + Finding.Title;
     public string FixText => Finding.Fix switch
     {
-        Fix.RepairSystem or Fix.RepairDisk or Fix.FlushDns or Fix.ResetWinsock or Fix.ClearUpdateCache => "Reparer",
+        Fix.RepairSystem or Fix.RepairDisk or Fix.FlushDns or Fix.ResetWinsock or Fix.ClearUpdateCache
+            or Fix.ClearPrintQueue or Fix.RestartAudio or Fix.RestartBluetooth => "Reparer",
         Fix.Admin => "Start som administrator",
         Fix.FreeSpace => "Rydd opp",
         Fix.MemoryTest => "Ta minnetest",
