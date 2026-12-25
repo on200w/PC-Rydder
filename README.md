@@ -52,7 +52,7 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 
 ### Reparasjon
 
-![Reparasjon-siden med systemfiler, disk, oppdateringer og nettverk](docs/reparasjon.png)
+![Reparasjon-siden med nettverk, utskriftskø, lyd og Bluetooth](docs/reparasjon.png)
 
 ### Personvern
 
