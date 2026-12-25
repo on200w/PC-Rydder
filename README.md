@@ -114,6 +114,7 @@ Logg inn med din egen konto når Windows spør. Bruker du en annen konto, endres
 **Kan angres**
 
 - Den opprinnelige verdien lagres før en bryter endres. «Tilbakestill» setter den tilbake.
+- Appen beholder også forrige versjon av sikkerhetskopien. Er den nyeste ødelagt, brukes den forrige, og du får beskjed.
 - Oppstartsprogrammer slås av på samme måte som i Oppgavebehandling, og kan slås på igjen.
 - Strømmodus tilbakestilles ikke automatisk. Den må du endre tilbake selv.
 
