@@ -1,0 +1,31 @@
+# Midlertidig: tar skjermbilder av appen til nettsiden. Fjernes før sammenslåing
+name: Skjermbilder
+on:
+  push:
+    branches: [claude/project-thread-e4i4dc]
+    paths: [Tests/shots/**, .github/workflows/shots.yml]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet build Tests/shots -c Release -o out
+      - shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\shots"
+          Start-Process -Wait out\shots.exe -ArgumentList "`"$dir`"", seed
+          if (Test-Path $dir\error.txt) { Get-Content $dir\error.txt; exit 1 }
+          runas /trustlevel:0x20000 "$PWD\out\shots.exe $dir"
+          for ($i = 0; $i -lt 60 -and !(Test-Path $dir\done.txt); $i++) { Start-Sleep 1 }
+          Get-ChildItem $dir; Get-Content $dir\info.txt
+          if (Test-Path $dir\error.txt) { Get-Content $dir\error.txt; exit 1 }
+          if (!(Test-Path $dir\personvern.png)) { exit 1 }
+          Copy-Item $dir\*.png docs
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add docs; git commit -m "Nye skjermbilder av 3.13.0"; git push
