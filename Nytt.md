@@ -2,6 +2,10 @@
 
 Appen viser punktene her før brukeren oppdaterer. Skriv kort, og legg nyeste versjon øverst.
 
+## 3.14.0
+- Installasjonen legger nå appen i Program Files, der skadevare på kontoen din ikke kan bytte den ut. Har du appen installert fra før, laster du ned og kjører installasjonen på nytt for å flytte den.
+- Er sikkerhetskopien av innstillingene ødelagt, bruker appen den forrige og sier fra.
+
 ## 3.13.0
 - Tre nye reparasjoner: tøm utskriftskøen, start lyden på nytt og start Bluetooth på nytt.
 - Helsesjekken har fått en svindelsjekk som finner kjente fjernstyringsprogrammer og spør om du kjenner dem igjen.

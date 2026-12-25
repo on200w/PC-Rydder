@@ -25,6 +25,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
 ; Samme navn som i App.xaml.cs. Ber brukeren lukke appen før filen byttes eller fjernes
 AppMutex=PC-Vaktmester
+; Avbrytes en oppdatering midt i kopieringen, legges ikke de gamle filene tilbake. Da blir appen en blanding av to versjoner
+AllowCancelDuringInstall=no
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\PC-Vaktmester.exe
 WizardStyle=modern dynamic
