@@ -23,7 +23,7 @@ jobs:
           if (Test-Path $dir\error.txt) { Get-Content $dir\error.txt; exit 1 }
           runas /trustlevel:0x20000 "$PWD\out\shots.exe $dir"
           for ($i = 0; $i -lt 60 -and !(Test-Path $dir\done.txt); $i++) { Start-Sleep 1 }
-          Get-Content $dir\info.txt, $dir\error.txt -ErrorAction SilentlyContinue
+          Get-Content $dir\skjerm.txt, $dir\info.txt, $dir\error.txt -ErrorAction SilentlyContinue
           if (Test-Path $dir\error.txt) { Get-Content $dir\error.txt; exit 1 }
           if (!(Test-Path $dir\personvern.png)) { exit 1 }
           Copy-Item $dir\*.png docs

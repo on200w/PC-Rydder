@@ -12,6 +12,19 @@ static class Shots
     [DllImport("user32.dll")]
     static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
+    [DllImport("user32.dll", EntryPoint = "ChangeDisplaySettingsW")]
+    static extern int ChangeDisplaySettings(byte[] mode, uint flags);
+
+    static int BigScreen()
+    {
+        var mode = new byte[220]; // DEVMODEW
+        BitConverter.TryWriteBytes(mode.AsSpan(68), (ushort)220);
+        BitConverter.TryWriteBytes(mode.AsSpan(72), 0x180000); // bredde og høyde
+        BitConverter.TryWriteBytes(mode.AsSpan(172), 1920);
+        BitConverter.TryWriteBytes(mode.AsSpan(176), 1080);
+        return ChangeDisplaySettings(mode, 0);
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -21,6 +34,7 @@ static class Shots
         try
         {
             if (args.Length > 1) { Seed(); return; }
+            File.WriteAllText(Path.Combine(dir, "skjerm.txt"), "ChangeDisplaySettings: " + BigScreen());
             var app = new App();
             app.InitializeComponent();
             app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () =>
@@ -63,6 +77,7 @@ static class Shots
             await Task.Delay(500);
         }
         File.WriteAllText(Path.Combine(dir, "info.txt"), $"{root.ActualWidth}x{root.ActualHeight} admin={MainWindow.IsAdmin} {Environment.OSVersion} skjerm={SystemParameters.PrimaryScreenWidth}x{SystemParameters.PrimaryScreenHeight}");
+        if (root.ActualWidth != 1064 || root.ActualHeight != 681) throw new InvalidOperationException("Feil størrelse");
         await Task.Delay(6000); // versjonssjekken
         foreach (var (page, file) in new[] { (PageId.Diagnose, "diagnose"), (PageId.Repair, "reparasjon"), (PageId.Customize, "tilpasning"), (PageId.Privacy, "personvern") })
         {
