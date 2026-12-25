@@ -70,16 +70,18 @@ Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows se
 
 | | Passer for |
 | --- | --- |
-| [**Installasjon**](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester-Setup.exe) | De fleste. Gir snarvei i Start-menyen og kan avinstalleres i Windows-innstillingene. Krever ikke administrator |
+| [**Installasjon**](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester-Setup.exe) | De fleste. Gir snarvei i Start-menyen og kan avinstalleres i Windows-innstillingene. Legges i Program Files, der skadevare på kontoen din ikke kan bytte ut programmet. Det krever administrator, også ved oppdatering. Har du ikke det, kan du velge å installere bare for deg |
 | [**Portabel**](https://github.com/on200w/PC-Vaktmester/releases/latest/download/PC-Vaktmester.exe) | Deg som vil ha én fil du åpner direkte, uten å installere |
 
-Begge er på rundt 60 MB, er helt like i bruk og kan oppdatere seg selv. Første gang appen starter, pakker den ut rundt 120 MB i `%TEMP%\.net\PC-Vaktmester`. Du finner dem også på [nettsiden](https://on200w.github.io/PC-Vaktmester/).
+Begge er helt like i bruk og kan oppdatere seg selv. Første gang den portable appen starter, pakker den ut rundt 120 MB i `%TEMP%\.net\PC-Vaktmester`. Du finner dem også på [nettsiden](https://on200w.github.io/PC-Vaktmester/).
 
 Når du avinstallerer, beholdes sikkerhetskopien og loggene i `%LOCALAPPDATA%\PC-Vaktmester`. Innstillinger du har endret i Windows, blir også værende, så tilbakestill dem først hvis du vil angre dem.
 
 ### Oppdatere
 
 Når appen starter, spør den GitHub om det finnes en ny versjon. Da får du en «Oppdater»-knapp nede til venstre. Du kan også trykke på teksten under versjonsnummeret for å sjekke på nytt. Ingenting lastes ned før du bekrefter, og filen kontrolleres mot kontrollsummen fra GitHub før den tas i bruk. Du ser også hva som er nytt.
+
+Installerte du versjon 3.13 eller eldre, ligger appen i din egen mappe og oppdaterer seg der som før. Last ned og kjør installasjonen på nytt for å flytte den til Program Files. Den gamle utgaven fjernes, og innstillingene beholdes. Har du festet appen til oppgavelinjen, må du feste den på nytt.
 
 Versjon 3.1 og eldre kan ikke oppdatere seg selv. Last ned den nye filen én gang, og bytt ut den gamle.
 
@@ -97,6 +99,12 @@ Slik lager du én `.exe`-fil med .NET inni, i mappen `publish`:
 
 ```powershell
 dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -o publish
+```
+
+Installasjonsprogrammet bruker løse filer i `publish\installert`:
+
+```powershell
+dotnet publish PCRydder.csproj -c Release -r win-x64 -p:DebugType=none -p:PublishSingleFile=false -o publish\installert
 ```
 
 ### Gi ut en ny versjon

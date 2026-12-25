@@ -74,7 +74,7 @@ begin
   if (CurStep <> ssPostInstall) or not IsAdminInstallMode or
      not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PC-Vaktmester_is1', 'UninstallString', Uninstaller) then
     Exit;
-  if (ExpandConst('{param:SPAWNWND}') <> '') and
+  if (ExpandConstant('{param:SPAWNWND}') <> '') and
      ExecAsOriginalUser(RemoveQuotes(Uninstaller), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then
     Exit;
   if not WizardSilent then
