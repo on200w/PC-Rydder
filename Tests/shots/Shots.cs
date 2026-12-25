@@ -15,6 +15,7 @@ static class Shots
     [STAThread]
     static void Main(string[] args)
     {
+        System.Reflection.Assembly.SetEntryAssembly(typeof(App).Assembly); // pack://application gjelder appen, ikke dette verktøyet
         var dir = args[0];
         Directory.CreateDirectory(dir);
         try
